@@ -2356,14 +2356,16 @@ def _major_minor(span: float, n_labels: int) -> Tuple[float, float]:
     return major, major / (5 if mant == 2.5 else 2)
 
 
-def _grid_values(lo: float, hi: float, step: float) -> List[float]:
+def _grid_values(lo: float, hi: float, step: float, max_n: int = 5000) -> List[float]:
     lo, hi = min(lo, hi), max(lo, hi)
+    if not all(math.isfinite(v) for v in (lo, hi, step)) or step <= 0:
+        return []
     start = math.ceil(lo / step - 1e-9) * step
-    out, v = [], start
-    while v <= hi + 1e-9:
-        out.append(round(v, 10))
-        v += step
-    return out
+    n = int(math.floor((hi - start) / step + 1e-9)) + 1
+    if n <= 0 or n > max_n:
+        print(f"  [draw_value_grid] grid skipped: {n} lines (lo={lo}, hi={hi}, step={step})")
+        return []
+    return [round(start + i * step, 10) for i in range(n)]
 
 
 def _log_values(lo: float, hi: float) -> Tuple[List[float], List[float]]:

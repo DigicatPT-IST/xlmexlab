@@ -62,6 +62,13 @@ def _save(data: dict, path: str):
     help="Scale factor to reduce image resolution (e.g., 0.5 for 50%).",
 )
 @click.option("--debug_dir", default=None, help="Where to save grid/overlay images")
+@click.option(
+    "--max_images",
+    default=None,
+    type=int,
+    help="Stop after N new images (run again to continue; resumes from OUTPUT_FILE_PATH). "
+         "Default: no limit.",
+)
 def image2datanano(
     image_folder: str,
     images_chosen_folder: str,
@@ -73,6 +80,7 @@ def image2datanano(
     vlm_model_parameters_path: Optional[str],
     scale: float,
     debug_dir: Optional[str],
+    max_images: Optional[int],
 ):
     """
     \b
@@ -137,15 +145,31 @@ def image2datanano(
     # step 2: extract the data
     if do_extract:
         aggregated_data = {}
+        if os.path.exists(output_file_path):                # resume: keep what is already done
+            with open(output_file_path, encoding="utf-8") as f:
+                aggregated_data = json.load(f)
+            print(f"Resuming: {len(aggregated_data)} images already in {output_file_path}")
+        done_now = 0
         for file in to_extract:
+            if file in aggregated_data:
+                continue
+            if max_images is not None and done_now >= max_images:
+                print(f"Reached --max_images {max_images}; run again to continue")
+                break
             file_path = os.path.join(images_chosen_folder, file)
             print(f"Extracting data from: {file_path}")
+            # marker saved BEFORE the work: if this image kills the process (OOM),
+            # the next run sees it and skips it instead of dying on it again
+            aggregated_data[file] = {"error": "started but not finished (process killed?)"}
+            _save(aggregated_data, output_file_path)
             try:
                 aggregated_data[file] = extractor.extract_series_data_grid(file_path, scale=scale,
                                                                           debug_dir=debug_dir)
             except Exception as e:
                 import traceback; traceback.print_exc()
                 print(f"Error processing file {file}: {e}")
+                aggregated_data[file] = {"error": f"{type(e).__name__}: {e}"}
+            done_now += 1
             _save(aggregated_data, output_file_path)        # saved after every image: a crash loses nothing
         print(f"Saved results to {output_file_path}")
  
@@ -159,4 +183,3 @@ def main():
  
 if __name__ == "__main__":
     main()
- 
