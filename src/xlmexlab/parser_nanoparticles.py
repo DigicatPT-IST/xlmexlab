@@ -223,6 +223,28 @@ PARAM_META = {
         ],
     },
 
+    # The fields added on 11 December. Without an entry here the parser falls back
+    # to DEFAULT_FIELDS and the columns land in the wrong places.
+    "surfactant": {
+        "fields": ["parameter_name", "name", "amount", "unit", "sample_code"],
+    },
+
+    "sample_difference": {
+        "fields": ["parameter_name", "sample_code", "compared_with", "feature", "detail"],
+    },
+
+    "ionizable_lipid": {
+        "fields": ["parameter_name", "lipid_name", "role", "sample_code"],
+    },
+
+    "peg_lipid_pct": {
+        "fields": ["parameter_name", "value", "unit", "peg_lipid_name", "sample_code"],
+    },
+
+    "ligand_density": {
+        "fields": ["parameter_name", "value", "unit", "ligand_name", "sample_code"],
+    },
+
     "bioconjugation_nature": {
         "fields": [
             "bioconjugation_nature", "nature", "sample_code"
@@ -999,4 +1021,4 @@ class SeriesPointsParser(BaseModel):
         try:
             return float(value)
         except ValueError:
-            return value 
+            return value

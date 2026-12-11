@@ -2614,7 +2614,7 @@ def fade_other_series(image_path: str, palette: Sequence[Sequence[float]], keep_
 
 # pipeline 
 def grid_extract(grounder, image_path: str, stage1: dict, out_dir: str, scale: float = 1.0,
-                 ask_at_data_x: bool = True, fade_others: bool = False) -> Dict[str, Any]:
+                 ask_at_data_x: bool = True, fade_others: bool = True) -> Dict[str, Any]:
     """Calibrate with GraphGrounder, draw the value grid, ask the VLM ONE series per
     call, and compare with the pixel result.
 

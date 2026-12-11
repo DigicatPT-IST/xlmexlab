@@ -334,8 +334,13 @@ class NanoparticlesExtractorParagraph(BaseModel):
 
 
 
-    def check_cargo(self, data_response: dict) -> dict:
-        """For each candidate cargo name: try CARGO_DB first, fall back to LLM classification."""
+    def check_cargo(self, data_response: dict, text: str | None = None) -> dict:
+        """For each candidate cargo name: try CARGO_DB first, fall back to LLM classification.
+
+        `text` is the paragraph the names came from. Without it the model classifies a
+        bare string, which is why 132 of 884 names came back with two or more categories
+        and 364 were called both a drug and not a drug.
+        """
         cargo_candidates = []
 
         for formulation in data_response["formulations"].values():
@@ -362,8 +367,12 @@ class NanoparticlesExtractorParagraph(BaseModel):
         print(f"  [EXTRACTOR.check_cargo] Unmatched cargos needing LLM check: {unmatched}")
 
         known_categories = list(CARGO_DB.keys())
+        contexts = self._name_contexts(text, unmatched) if text else None
+        if contexts:
+            for name, sentence in contexts.items():
+                print(f"  [EXTRACTOR.check_cargo] context for {name!r}: {sentence[:140]}")
         prompt_dict = PromptCreationCargoCategoryCheck().build_extraction_prompt_json(
-            unmatched, known_categories
+            unmatched, known_categories, contexts
         )
         self._prompt = PromptFormatter(**prompt_dict)
         self._prompt.model_post_init(self.prompt_template_path)
@@ -384,6 +393,23 @@ class NanoparticlesExtractorParagraph(BaseModel):
         print(f"  [EXTRACTOR.check_cargo] Resolved: {resolved}")
         return resolved
     
+    @staticmethod
+    def _name_contexts(text: str, names: list[str]) -> dict:
+        """The sentence each candidate name was found in, for the classifier prompt."""
+        from xlmexlab.nanoparticle_paragraph import sentences as _split
+
+        out = {}
+        parts = _split(text)
+        for name in names:
+            needle = name.strip().lower()
+            if not needle:
+                continue
+            for sentence in parts:
+                if needle in sentence.lower():
+                    out[name] = sentence
+                    break
+        return out
+
     def extract_lipid_ratio_info(self, text: str, data_response: dict):
         lipids = data_response.get("lipid_composition")
 
@@ -622,4 +648,3 @@ class SeriesVerifier:
         print(output)
 
         return SeriesPointsParser.parse_points(output)
-

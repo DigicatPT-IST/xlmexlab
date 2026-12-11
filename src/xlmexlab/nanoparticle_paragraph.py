@@ -9,6 +9,7 @@ Extraction strategy per feature type:
 """
 
 import re
+import collections
 from typing import Any, Dict, List, Optional, Tuple
 
 from dataclasses import is_dataclass, asdict
@@ -334,6 +335,228 @@ CARGO_DB = OrderedDict({
     ],
 })
 
+# ---- added from the vocabulary review (661 papers, December 2026) ----
+for _category, _names in {
+    "natural_product": [
+        "Gambogic acid",
+        "Gambogic acid prodrug",
+        "Neogambogic acid",
+        "Gambogenic acid",
+        "Celastrol",
+        "Cryptotanshinone",
+        "Rhein",
+        "Emodin",
+        "Shikonin",
+        "Ginsenoside Rg3",
+        "Ginsenoside Rh2",
+        "Honokiol",
+        "Silibinin",
+        "Silymarin",
+        "Ursolic acid",
+        "Oleanolic acid",
+        "Norcantharidin",
+        "Piperlongumine",
+        "Bufalin",
+        "Borrelidin",
+        "Crocetin",
+        "Genipin",
+        "Monensin",
+        "Melittin",
+        "Combretastatin A4",
+        "Beta-lapachone",
+        "Sulforaphane",
+        "Thymoquinone",
+        "Alpha-tocopheryl succinate",
+        "17-hydroxy-jolkinolide B",
+        "CDDO-Me",
+    ],
+    "alkaloid": [
+        "Colchicine",
+        "Brucine",
+    ],
+    "anti_malarial": [
+        "Artemisinin",
+        "Artesunate",
+        "Artesunate dimer",
+        "Artemether",
+        "Dihydroartemisinin",
+    ],
+    "oxygen_carrier": [
+        "Hemoglobin",
+    ],
+    "statin": [
+        "Simvastatin",
+        "Atorvastatin",
+    ],
+    "antidiabetic": [
+        "Metformin",
+    ],
+    "antihypertensive": [
+        "Losartan",
+        "Hydralazine",
+    ],
+    "kinase_inhibitor": [
+        "Gefitinib",
+        "Lenvatinib",
+        "Nintedanib",
+        "Ponatinib",
+        "Semaxanib",
+        "Eganelisib (IPI-549)",
+    ],
+    "enzyme_inhibitor": [
+        "Niraparib",
+        "Panobinostat",
+        "Ricolinostat",
+        "DAPT (gamma-secretase inhibitor)",
+        "BPTES",
+        "NLG919",
+        "Indoximod",
+        "Epalrestat",
+        "Galloflavin",
+        "Etomoxir",
+        "Letrozole",
+        "Tariquidar",
+    ],
+    "checkpoint_inhibitor_small_molecule": [
+        "BMS-202",
+    ],
+    "bromodomain_inhibitor": [
+        "JQ1",
+    ],
+    "protein_degrader": [
+        "dBET1",
+        "dBET6",
+        "DT2216",
+    ],
+    "ferroptosis_inducer": [
+        "RSL3",
+        "Erastin",
+    ],
+    "reducing_and_complexing_thiol": [
+        "Buthionine sulfoximine",
+        "Lipoic acid",
+    ],
+    "retinoid": [
+        "Fenretinide",
+        "Retinoic acid",
+    ],
+    "glucocorticoid": [
+        "Dexamethasone",
+    ],
+    "arsenic_compound": [
+        "Arsenic trioxide",
+    ],
+    "antiestrogen_other": [
+        "Mifepristone",
+    ],
+    "non_steroidal_anti_inflammatory": [
+        "Etoricoxib",
+    ],
+    "biphosphonates": [
+        "Clodronate",
+    ],
+    "antihelmintic_ribosome_inactivating": [
+        "Ivermectin",
+        "Niclosamide",
+    ],
+    "antitumor_antibiotic": [
+        "Echinomycin",
+        "Toyocamycin",
+    ],
+    "iron_chelator": [
+        "Deferasirox",
+    ],
+    "hypoxic_cytotoxin": [
+        "Evofosfamide (TH-302)",
+    ],
+    "antimetabolite": [
+        "2-Deoxyglucose",
+    ],
+    "alkyl_phospholipid": [
+        "Edelfosine",
+    ],
+    "integrin_inhibitor": [
+        "Cilengitide",
+    ],
+    "ligand": [
+        "Plerixafor (AMD3100)",
+    ],
+    "immunoadjuvant": [
+        "Monophosphoryl lipid A",
+        "MSA-2",
+        "diABZI",
+        "Cyclic di-GMP",
+        "Alpha-galactosylceramide (KRN7000)",
+    ],
+    "photosensitizer": [
+        "IR-780",
+        "IR-820",
+        "IR-783",
+        "IR-808",
+        "Protoporphyrin IX",
+        "Zinc phthalocyanine",
+        "Aluminium phthalocyanine",
+        "HPPH",
+        "Hemoporfin (HMME)",
+        "Pheophorbide a",
+        "Temoporfin",
+        "5-Aminolevulinic acid",
+        "Cypate",
+    ],
+    "enzyme": [
+        "Catalase",
+        "Hyaluronidase",
+        "Lactate oxidase",
+    ],
+    "antibody": [
+        "Anti-Programmed Death-1 antibody",
+        "Anti-CD47 antibody",
+        "Anti-CTLA-4 antibody",
+    ],
+    "anti_tumourigenic_cytokine_nucleic_acid": [
+        "Interleukin-15 mRNA",
+        "Interleukin-15 plasmid",
+        "Interferon gamma mRNA",
+    ],
+    "nucleic_acid": [
+        "Messenger RNA (unspecified)",
+        "Reporter mRNA",
+        "Plasmid DNA",
+        "CRISPR plasmid",
+        "Lcn2 CRISPR knockout plasmid",
+        "PD-L1-targeting siRNA",
+        "CD47-targeting siRNA",
+        "GPX4-targeting siRNA",
+        "PLK1-targeting siRNA",
+        "YTHDF3-targeting siRNA",
+        "S100A4-targeting siRNA",
+        "DANCR-targeting siRNA",
+        "FMR1-targeting siRNA",
+        "PKN3-targeting shRNA",
+        "DNAzyme",
+        "MicroRNA-451",
+        "MicroRNA-1296",
+        "MicroRNA-182",
+        "MicroRNA-122",
+        "PTPN14 mRNA",
+        "STAT3-targeting siRNA",
+        "Survivin-targeting siRNA",
+        "Twist1-targeting siRNA",
+        "VEGF-targeting siRNA",
+        "hTERT circular RNA",
+    ],
+    "radioactive_element": [
+        "Actinium-225",
+        "Indium-111",
+        "Technetium-99m",
+    ],
+    "antigen": [
+        "Ovalbumin peptide",
+    ],
+}.items():
+    _members = CARGO_DB.setdefault(_category, [])
+    _members.extend(n for n in _names if n not in _members)
+
 cargo_list = sorted({
     x for vals in CARGO_DB.values() for x in vals
 })
@@ -354,10 +577,10 @@ cargo_map = OrderedDict({
     rx(r"betulin"): "Betulin",
     rx(r"BN"): "Betulin",
     rx(r"antabuse"): "Disulfiram",
-    rx(r"ds"): "Disulfiram",
+    rx(r"dsf"): "Disulfiram",
     rx(r"vinblastine"): "Vinblastine",
     rx(r"vincristine"): "Vincristine",
-    rx(r"navelbine"): "Vincristine",
+    rx(r"navelbine"): "Vinorelbine",
     rx(r"vinorelbine"): "Vinorelbine",
     rx(r"vinorelbine"): "Vinorelbine",
     rx(r"bcnu"): "Carmustine",
@@ -610,7 +833,7 @@ cargo_map = OrderedDict({
     rx(r"DTT"): "Dithiothreitol",
     rx(r"glutathione"): "Glutathione",
     rx(r"gsh"): "Glutathione",
-    rx(r"n[- ]?acetylcysteine"): "N-acetylcysteine",
+    rx(r"n[- ]?acetyl[- ]?(?:l[- ]?)?cysteine"): "N-acetylcysteine",
     rx(r"nac"): "N-acetylcysteine",
     rx(r"onconase"): "Onconase",
     rx(r"ranpirnase"): "Ranpirnase",
@@ -632,7 +855,7 @@ cargo_map = OrderedDict({
     rx(r"etoposide"): "Etoposide",
     rx(r"vp-16"): "Etoposide",
     rx(r"vp16"): "Etoposide",
-    rx(r"camptosarn"): "Irinotecan",
+    rx(r"campto(?:sar)?"): "Irinotecan",
     rx(r"irinotecan"): "Irinotecan",
     rx(r"topotecan"): "Topotecan",
     rx(r"hycamtin"): "Topotecan",
@@ -654,7 +877,6 @@ cargo_map = OrderedDict({
     rx(r"mitozantrone"): "Mitoxantrone",
     rx(r"novantrone"): "Mitoxantrone",
     rx(r"mitomycin[-_\s/]*c"): "Mitomycin C",
-    rx(r"mc"): "Mitomycin C",
     rx(r"bleomycin"): "Bleomycin",
     rx(r"blm"): "Bleomycin",
     rx(r"sn[- ]?38"): "SN-38",
@@ -662,6 +884,191 @@ cargo_map = OrderedDict({
     rx(r"cpt(?![- ]?\d)"): "Camptothecin",   # substitui o rx(r"cpt"): não apanha CPT-11
 
 })
+
+# 3b. ADDED FROM THE VOCABULARY REVIEW (661 papers, December 2026)
+# Specific names go FIRST, because parser_nanoparticles.extract_cargos stops at the first hit.
+_reviewed = OrderedDict({
+    rx(r"gambogic acid"): "Gambogic acid",
+    rx(r"neogambogic acid"): "Neogambogic acid",
+    rx(r"gambogenic acid"): "Gambogenic acid",
+    rx(r"celastrol"): "Celastrol",
+    rx(r"cryptotanshinone"): "Cryptotanshinone",
+    rx(r"rhein"): "Rhein",
+    rx(r"emodin"): "Emodin",
+    rx(r"shikonin"): "Shikonin",
+    rx(r"ginsenoside[- ]?rg3"): "Ginsenoside Rg3",
+    rx(r"ginsenoside[- ]?rh2"): "Ginsenoside Rh2",
+    rx(r"honokiol"): "Honokiol",
+    rx(r"silibinin"): "Silibinin",
+    rx(r"silybin"): "Silibinin",
+    rx(r"silymarin"): "Silymarin",
+    rx(r"ursolic acid"): "Ursolic acid",
+    rx(r"oleanolic acid"): "Oleanolic acid",
+    rx(r"norcantharidin"): "Norcantharidin",
+    rx(r"piplartine"): "Piperlongumine",
+    rx(r"piperlongumine"): "Piperlongumine",
+    rx(r"bufalin"): "Bufalin",
+    rx(r"borrelidin"): "Borrelidin",
+    rx(r"crocetin"): "Crocetin",
+    rx(r"crocetinate"): "Crocetin",
+    rx(r"genipin"): "Genipin",
+    rx(r"monensin"): "Monensin",
+    rx(r"melittin"): "Melittin",
+    rx(r"combretastatin[- ]?a[- ]?4"): "Combretastatin A4",
+    rx(r"(?:β|beta)[- ]?lapachone"): "Beta-lapachone",
+    rx(r"sulforaphane"): "Sulforaphane",
+    rx(r"thymoquinone"): "Thymoquinone",
+    rx(r"17-hydroxy-jolkinolide b"): "17-hydroxy-jolkinolide B",
+    rx(r"cddo[- ]?me"): "CDDO-Me",
+    rx(r"colchicine"): "Colchicine",
+    rx(r"brucine"): "Brucine",
+    rx(r"artemisinin"): "Artemisinin",
+    rx(r"artesunate"): "Artesunate",
+    rx(r"artemether"): "Artemether",
+    rx(r"dihydroartemisinin"): "Dihydroartemisinin",
+    rx(r"ha?emoglobin"): "Hemoglobin",
+    rx(r"simvastatin"): "Simvastatin",
+    rx(r"atorvastatin"): "Atorvastatin",
+    rx(r"metformin"): "Metformin",
+    rx(r"losartan"): "Losartan",
+    rx(r"hydralazine"): "Hydralazine",
+    rx(r"gefitinib"): "Gefitinib",
+    rx(r"lenvatinib"): "Lenvatinib",
+    rx(r"nintedanib"): "Nintedanib",
+    rx(r"ponatinib"): "Ponatinib",
+    rx(r"su5416"): "Semaxanib",
+    rx(r"semaxanib"): "Semaxanib",
+    rx(r"ipi[- ]?549"): "Eganelisib (IPI-549)",
+    rx(r"niraparib"): "Niraparib",
+    rx(r"panobinostat"): "Panobinostat",
+    rx(r"ricolinostat"): "Ricolinostat",
+    rx(r"acy[- ]?1215"): "Ricolinostat",
+    rx(r"bptes"): "BPTES",
+    rx(r"nlg[- ]?919"): "NLG919",
+    rx(r"indoximod"): "Indoximod",
+    rx(r"nlg[- ]?8189"): "Indoximod",
+    rx(r"epalrestat"): "Epalrestat",
+    rx(r"galloflavin"): "Galloflavin",
+    rx(r"etomoxir"): "Etomoxir",
+    rx(r"letrozole"): "Letrozole",
+    rx(r"tariquidar"): "Tariquidar",
+    rx(r"bms[- ]?202"): "BMS-202",
+    rx(r"jq1"): "JQ1",
+    rx(r"dbet1"): "dBET1",
+    rx(r"dbet6"): "dBET6",
+    rx(r"dt2216"): "DT2216",
+    rx(r"rsl3"): "RSL3",
+    rx(r"erastin"): "Erastin",
+    rx(r"buthionine[- ]sulfoximine"): "Buthionine sulfoximine",
+    rx(r"lipoic acid"): "Lipoic acid",
+    rx(r"fenretinide"): "Fenretinide",
+    rx(r"retinoic acid"): "Retinoic acid",
+    rx(r"dexamethasone"): "Dexamethasone",
+    rx(r"arsenic trioxide"): "Arsenic trioxide",
+    rx(r"mifepristone"): "Mifepristone",
+    rx(r"ru[- ]?486"): "Mifepristone",
+    rx(r"etoricoxib"): "Etoricoxib",
+    rx(r"clodronate"): "Clodronate",
+    rx(r"ivermectin"): "Ivermectin",
+    rx(r"niclosamide"): "Niclosamide",
+    rx(r"echinomycin"): "Echinomycin",
+    rx(r"toyocamycin"): "Toyocamycin",
+    rx(r"deferasirox"): "Deferasirox",
+    rx(r"th[- ]?302"): "Evofosfamide (TH-302)",
+    rx(r"evofosfamide"): "Evofosfamide (TH-302)",
+    rx(r"2[- ]?deoxy[- ]?(?:d[- ]?)?glucose"): "2-Deoxyglucose",
+    rx(r"edelfosine"): "Edelfosine",
+    rx(r"cilengitide"): "Cilengitide",
+    rx(r"amd[- ]?3100"): "Plerixafor (AMD3100)",
+    rx(r"plerixafor"): "Plerixafor (AMD3100)",
+    rx(r"mpla"): "Monophosphoryl lipid A",
+    rx(r"monophosphoryl lipid a"): "Monophosphoryl lipid A",
+    rx(r"msa[- ]?2"): "MSA-2",
+    rx(r"diabzi"): "diABZI",
+    rx(r"cdgmp"): "Cyclic di-GMP",
+    rx(r"c-di-gmp"): "Cyclic di-GMP",
+    rx(r"cyclic di[- ]?gmp"): "Cyclic di-GMP",
+    rx(r"krn[- ]?7000"): "Alpha-galactosylceramide (KRN7000)",
+    rx(r"ir[- ]?780"): "IR-780",
+    rx(r"ir[- ]?820"): "IR-820",
+    rx(r"ir[- ]?783"): "IR-783",
+    rx(r"ir[- ]?808"): "IR-808",
+    rx(r"ppix"): "Protoporphyrin IX",
+    rx(r"protoporphyrin[- ]?ix"): "Protoporphyrin IX",
+    rx(r"znpc"): "Zinc phthalocyanine",
+    rx(r"alpcs?4?"): "Aluminium phthalocyanine",
+    rx(r"alclpc"): "Aluminium phthalocyanine",
+    rx(r"hpph"): "HPPH",
+    rx(r"hemoporfin"): "Hemoporfin (HMME)",
+    rx(r"hmme"): "Hemoporfin (HMME)",
+    rx(r"pheophorbide[- ]?a"): "Pheophorbide a",
+    rx(r"temoporfin"): "Temoporfin",
+    rx(r"5[- ]?ala"): "5-Aminolevulinic acid",
+    rx(r"5[- ]?aminolevulinic acid"): "5-Aminolevulinic acid",
+    rx(r"cypate"): "Cypate",
+    rx(r"catalase"): "Catalase",
+    rx(r"hyaluronidase"): "Hyaluronidase",
+    rx(r"lactate oxidase"): "Lactate oxidase",
+    rx(r"(?:anti[- ]?|α|a)pd[- ]?1"): "Anti-Programmed Death-1 antibody",
+    rx(r"(?:anti[- ]?|α|a)cd47"): "Anti-CD47 antibody",
+    rx(r"(?:anti[- ]?|α|a)ctla[- ]?4"): "Anti-CTLA-4 antibody",
+    rx(r"il[- ]?15[- ]mrna"): "Interleukin-15 mRNA",
+    rx(r"pil[- ]?15"): "Interleukin-15 plasmid",
+    rx(r"pdna"): "Plasmid DNA",
+    rx(r"plasmid dna"): "Plasmid DNA",
+    rx(r"crispr plasmids?"): "CRISPR plasmid",
+    rx(r"si[- ]?pd[- ]?l1"): "PD-L1-targeting siRNA",
+    rx(r"si[- ]?cd47"): "CD47-targeting siRNA",
+    rx(r"si[- ]?gpx4"): "GPX4-targeting siRNA",
+    rx(r"si[- ]?plk1"): "PLK1-targeting siRNA",
+    rx(r"si[- ]?ythdf3"): "YTHDF3-targeting siRNA",
+    rx(r"si[- ]?s100a4"): "S100A4-targeting siRNA",
+    rx(r"si[- ]?dancr"): "DANCR-targeting siRNA",
+    rx(r"si[- ]?fmr1"): "FMR1-targeting siRNA",
+    rx(r"sh[- ]?pkn3"): "PKN3-targeting shRNA",
+    rx(r"dnazyme"): "DNAzyme",
+    rx(r"mir[- ]?451"): "MicroRNA-451",
+    rx(r"mir[- ]?1296"): "MicroRNA-1296",
+    rx(r"mir[- ]?122"): "MicroRNA-122",
+    rx(r"225ac"): "Actinium-225",
+    rx(r"111in"): "Indium-111",
+    rx(r"99mtc"): "Technetium-99m",
+    rx(r"vcr"): "Vincristine",
+    rx(r"hcq"): "Hydroxychloroquine",
+    rx(r"dxr"): "Doxorubicin",
+    rx(r"doxoves"): "Doxorubicin (liposomal formulation)",
+    rx(r"mmc"): "Mitomycin C",
+    rx(r"mitomycin"): "Mitomycin C",
+    rx(r"tpz"): "Tirapazamine",
+    rx(r"onivyde"): "Irinotecan",
+    rx(r"gox"): "Glucose oxidase",
+    rx(r"emtansine"): "Mertansine (emtansine)",
+    rx(r"7-ethyl-10-hydroxy[- ]?camptothecin"): "SN-38",
+    rx(r"(?:α|a)pd[- ]?l1"): "Anti-Programmed Death-Ligand 1 antibody",
+    rx(r"sirnas"): "Small Interfering RNA",
+    rx(r"mirnas"): "MicroRNA",
+    rx(r"micrornas"): "MicroRNA",
+    rx(r"grna"): "Single Guide RNA",
+    rx(r"circular rna"): "Circular RNA",
+    rx(r"cpg odns"): "CpG Oligodeoxynucleotide",
+    rx(r"si[- ]?vegf"): "VEGF-targeting siRNA",
+    rx(r"amiloride"): "Amiloride",
+})
+
+# Every CARGO_DB name is also recognised when it is written out in full. Left out: names that are
+# only a label ("X (generic)") and the lab reagents / cytokines that are nearly always NOT the cargo.
+ASSAY_CARGOS = {"Peroxidase", "Deoxyribonuclease", "L-glutamine", "Dithiothreitol", "Glutathione",
+                "Tumour Necrosis Factor alpha", "Interferon gamma", "Interleukin-2",
+                # added after the test on 662 papers: assay enzymes, uptake inhibitors, macrophage depletion
+                "Hyaluronidase", "Catalase", "Colchicine", "Monensin", "Clodronate", "Hemoglobin"}
+_full = OrderedDict()
+for _n in sorted(cargo_list, key=len, reverse=True):
+    if "(" not in _n and _n not in ASSAY_CARGOS and _n not in cargo_map.values():
+        _full[rx(re.escape(_n))] = _n
+    elif "(" not in _n and _n not in ASSAY_CARGOS:
+        _full.setdefault(rx(re.escape(_n)), _n)
+cargo_map = OrderedDict(list(_reviewed.items()) + list(_full.items()) +
+                        [(k, v) for k, v in cargo_map.items() if k not in _reviewed])
 
 # 4. COMPILE
 COMPILED_MAP = [
@@ -679,7 +1086,29 @@ STRICT_ALIASES = {
     "dtt": "Dithiothreitol", "gsh": "Glutathione", "ce6": "Chlorin e6",
     "icg": "Indocyanine Green", "bpd": "Benzoporphyrin Derivative",
 }
-CASE_SENSITIVE_ALIASES = {"gem", "rap", "ova", "ber", "ds", "bn", "nac"}
+CASE_SENSITIVE_ALIASES = {"gem", "rap", "ova", "ber", "bn", "nac", "trail", "mmc", "vcr"}
+
+# Short abbreviations found by hand in twelve papers. The full names were already in
+# CARGO_DB, but these papers only ever write the abbreviation, so nothing matched.
+# They are matched with the exact capitalisation the papers use: "Hol" in lower case
+# would hit "alcohol" fragments and "AMI" in lower case would hit "amine".
+EXACT_CASE_ALIASES = [
+    (re.compile(r"(?<![A-Za-z0-9])Ola(?![A-Za-z0-9])"), "Olaparib"),
+    (re.compile(r"(?<![A-Za-z0-9])Hol(?![A-Za-z0-9])"), "Honokiol"),
+    (re.compile(r"(?<![A-Za-z0-9])HNK(?![A-Za-z0-9])"), "Honokiol"),
+    (re.compile(r"(?<![A-Za-z0-9])CbTX(?![A-Za-z0-9])"), "Cabazitaxel"),
+    (re.compile(r"(?<![A-Za-z0-9])AMI(?![A-Za-z0-9])"), "Amiloride"),
+]
+
+# An ASSAY_CARGOS name counts as a cargo only when the text says it is loaded or encapsulated:
+# "horseradish peroxidase", "DNase I", "RPMI with L-glutamine" and "TNF-α levels" do not.
+_LOADED_BEFORE = re.compile(r"(?:loaded with|encapsulat\w*|co-?deliver\w* (?:of )?|deliver\w* of|"
+                            r"containing)\s+(?:[\w-]+\s+){0,2}$", re.I)
+_LOADED_AFTER = re.compile(r"^\s*[-@]?\s*(?:loaded|encapsulated|co-?loaded)", re.I)
+
+
+def _is_loaded(text: str, start: int, end: int) -> bool:
+    return bool(_LOADED_BEFORE.search(text[max(0, start - 80):start]) or _LOADED_AFTER.match(text[end:end + 25]))
 
 
 
@@ -723,6 +1152,22 @@ SUBTYPE_MAP = {
     "NLC": {
         "keywords": ["nanostructured lipid carrier"],
         "abbr": ["NLC"]
+    },
+
+    "lipid-polymer hybrid": {
+        "keywords": ["lipid-polymer hybrid nanoparticle", "lipid polymer hybrid nanoparticle",
+                     "lipid-polymer hybrid", "lipid polymer hybrid"],
+        "abbr": ["LPHN", "LPHNs"]
+    },
+
+    "nanocrystal": {
+        "keywords": ["drug nanocrystal", "nanocrystal", "nanosuspension"],
+        "abbr": []
+    },
+
+    "microbubble": {
+        "keywords": ["microbubble", "ultrasound contrast agent"],
+        "abbr": ["MBs"]
     },
 
     "polymeric": {
@@ -781,7 +1226,7 @@ LIPID_KEYWORDS = [
     "MSPC", "monostearoyl phosphatidylcholine", "SPC", "DPPC", "DSPC", "DOPC", "DOPE", "HSPC", "hydrogenated soy phosphatidylcholine", "DPPE", "DMPC", "POPC", "POPE",
     "phosphatidylcholine", "sphingomyelin", "span 60", "SM", "lyso-PC", "lyso-PE",
 
-    "span", "twen",
+    "Span 20", "Span 40", "Span 80",     # bare "span" also matched "life span"
 
     # sterols
     "cholesterol hemisuccinate", "CHEMS", "cholesterol", "chol", "CHO", "CHOL", "choles-terol", "beta-sitosterol", "ergosterol",
@@ -798,12 +1243,24 @@ LIPID_KEYWORDS = [
     #Imaging lipid
     "Gd.DOTA.DSA", # Gd.DOTA.DSA for MRI imagining
     "CF750.DSA", # for lipid fluorescence imagining 
+
+    # added from the vocabulary review (661 papers, December 2026)
+    "DMG-PEG2000", "DMG-PEG", "ALC-0159", "DPPG", "DOPG", "DSPG", "DMPG", "POPG", "DOPS", "DPPS", "DSPS",
+    "EPC", "EPG", "SOPC", "MPPC", "DPPA", "DDAB", "DC-cholesterol", "DC-Chol", "DSPE-PEOz", "lecithin",
+    "egg yolk lecithin", "egg lecithin", "soy lecithin", "soybean lecithin", "soybean phospholipids",
+    "soybean phospholipid", "soy phosphatidylcholine", "soybean phosphatidylcholine",
+    "egg phosphatidylcholine", "hydrogenated soybean phosphatidylcholine", "phosphatidylserine",
+    "Compritol", "Precirol", "mPEG_2000-DSPE", "mPEG_2000 DSPE", "PEG2000-DSPE", "PEG2000-DMG",
+    "Sunbright GM-020", "Sunbright DMG-PEG2000", "SUNBRIGHT GM-020",
+    "LPC",
 ]
+# longest first: otherwise "SM-102" is read as "SM" and "DC-cholesterol" as "cholesterol"
+LIPID_KEYWORDS = sorted(dict.fromkeys(LIPID_KEYWORDS), key=len, reverse=True)
 
 
 NORMALIZATION_MAP = {
     "monostearoyl phosphatidylcholine": "MSPC",
-    "SPC": "MSPC",
+    "SPC": "SPC",                        # soy phosphatidylcholine, NOT MSPC
     "choles-terol":"cholesterol",
     "CHO": "cholesterol",
     "chol": "cholesterol",
@@ -819,11 +1276,272 @@ NORMALIZATION_MAP = {
     "hydrogenated soy phosphatidylcholine": "HSPC",
     "hydrogenated soybean phosphatidylcholine": "HSPC",
     "cholesterol hemisuccinate": "CHEMS",
+    "LPC": "lyso-PC",
+    "Sunbright GM-020": "DMG-PEG2000",
+    "SUNBRIGHT GM-020": "DMG-PEG2000",
+    "Sunbright DMG-PEG2000": "DMG-PEG2000",
     "sphingomyelin": "SM",
     "phosphatidylserine": "PS",
     "MC3": "DLin-MC3-DMA",
 
 }
+
+# added from the vocabulary review (661 papers, December 2026). The keys are compared without case,
+# spaces or punctuation (parser_nanoparticles._alnum_key), so one spelling covers its variants.
+NORMALIZATION_MAP.update({
+    "ALC0159": "ALC-0159",
+    "ALC0315": "ALC-0315",
+    "Arachidonic acid": "arachidonic acid",
+    "β-sitosterol": "beta-sitosterol",
+    "C6-Ceramide": "C6-ceramide",
+    "Caprylic/capric triglyceride": "caprylic/capric triglyceride",
+    "triglycerides of caprylic/capric acid": "caprylic/capric triglyceride",
+    "C16-PEG2000 Ceramide": "ceramide C16-PEG2000",
+    "PEG_2000-Cer_16": "ceramide C16-PEG2000",
+    "Cetyl palmitate": "cetyl palmitate",
+    "Cholesteryl hemisuccinate": "CHEMS",
+    "Cholesteryl hemisuccinate (CHEMS": "CHEMS",
+    "cholesterol (CH": "cholesterol",
+    "Cholesterol (Chol": "cholesterol",
+    "chol-PEG": "cholesterol-PEG",
+    "mPEG-CHOL": "cholesterol-PEG",
+    "cholesterol-PEG-amine": "cholesterol-PEG-NH2",
+    "Chol-PEG2000": "cholesterol-PEG2000",
+    "chol-PEG2K": "cholesterol-PEG2000",
+    "chol-PEG5K": "cholesterol-PEG5000",
+    "compritol": "Compritol",
+    "compritol 888": "Compritol",
+    "DC Cholesterol": "DC-cholesterol",
+    "DC-Chol": "DC-cholesterol",
+    "DLinDMA": "DLin-DMA",
+    "Dlin-MC3": "DLin-MC3-DMA",
+    "Dlin-MC3-DMA": "DLin-MC3-DMA",
+    "DLin-MC3-MDA": "DLin-MC3-DMA",
+    "mPEG-DMG": "DMG-PEG",
+    "PEG-DMG": "DMG-PEG",
+    "DMG-PEG2k": "DMG-PEG2000",
+    "DMG-PEG_2000": "DMG-PEG2000",
+    "PEG2000-DMG": "DMG-PEG2000",
+    "DMGPEG_2000-biotin": "DMG-PEG2000-biotin",
+    "FA-DMG-PEG2000": "DMG-PEG2000-folate",
+    "1,2-dimyristoyl-sn-glycero-3-phosphocholine": "DMPC",
+    "1,2-dioleoyl-sn-glycero-3-phosphocholine": "DOPC",
+    "1,2-dioleoyl-sn-glycero-3-phosphocholine (DOPC": "DOPC",
+    "1,2-dioleoyl-sn-glycerol-3-phosphocholine": "DOPC",
+    "dioleoylphosphatidylcholine": "DOPC",
+    "1,2-Dioleoyl-sn-glycero-3-phosphoethanolamine": "DOPE",
+    "1,2-Dioleoyl-sn-glycero-3-phosphoethanolamine (DOPE": "DOPE",
+    "2-dioleoyl-sn-glycerol-3-phosphoethanolamine (DOPE": "DOPE",
+    "Dioleoyl phosphoethanolamine": "DOPE",
+    "Dioleoylphosphatidylethanolamine": "DOPE",
+    "PEG-DOPE": "DOPE-PEG",
+    "MAL-PEG-DOPE": "DOPE-PEG-maleimide",
+    "RGD-DOPE-PEG": "DOPE-PEG-RGD",
+    "DOPE-PEG_2000": "DOPE-PEG2000",
+    "1,2-dioleoyl-3-trimethylammonium-propane": "DOTAP",
+    "2-dioleoyl trimethylammonium propane (DOTAP": "DOTAP",
+    "cationic DOTAP": "DOTAP",
+    "cationic DOTAP liposomes": "DOTAP",
+    "Dotap": "DOTAP",
+    "1,2-dipalmitoyl-sn-glycero-3-phosphocholine": "DPPC",
+    "1,2-Dipalmitoyl-sn-glycero-3-phosphocholine (DPPC": "DPPC",
+    "dipalmitoyl phosphatidylcholine": "DPPC",
+    "Dipalmitoyl phosphatidylcholine (DPPC": "DPPC",
+    "DPPE-PEG-NH_2": "DPPE-PEG-NH2",
+    "RGD-PEG-DPPE": "DPPE-PEG-RGD",
+    "mPEG_2000 -DPPE": "DPPE-PEG2000",
+    "DPPE - PEG_2000 - NH_2": "DPPE-PEG2000-NH2",
+    "1,2-distearoyl-sn-glycero-3-phosphocholine": "DSPC",
+    "1,2-Distearyl-sn-glycero-3-phosphocholine": "DSPC",
+    "distearoyl phosphatidylcholine": "DSPC",
+    "DSPC-mPEG2000": "DSPC-PEG2000",
+    "1,2-distearoyl-sn-glycero-3-phosphoethanolamine": "DSPE",
+    "2-distaaryl-sn-glycero-3-phosphoethanolamine": "DSPE",
+    "DSPE- MPEG": "DSPE-PEG",
+    "DSPE- mPEG": "DSPE-PEG",
+    "DSPE- PEG": "DSPE-PEG",
+    "DSPE- PEG": "DSPE-PEG",
+    "DSPE-mPEG": "DSPE-PEG",
+    "DSPE-PEG-Me": "DSPE-PEG",
+    "mPEG-DSPE": "DSPE-PEG",
+    "PEG-DSPE": "DSPE-PEG",
+    "DSPE-PEG-Biotin": "DSPE-PEG-biotin",
+    "COOH-PEG-DSPE": "DSPE-PEG-COOH",
+    "DSPE-PEG-carboxy": "DSPE-PEG-COOH",
+    "DSPE-mPEG-cRGD": "DSPE-PEG-cRGD",
+    "DSPE-PEGcRGD": "DSPE-PEG-cRGD",
+    "DSPE-PEG-FA": "DSPE-PEG-folate",
+    "FA-DSPE-PEG": "DSPE-PEG-folate",
+    "FA-PEG-DSPE": "DSPE-PEG-folate",
+    "DSPE-PEG-Mal": "DSPE-PEG-maleimide",
+    "Mal-PEG-DSPE": "DSPE-PEG-maleimide",
+    "DSPE-PEG-Man": "DSPE-PEG-mannose",
+    "DSPE-PEG-Mannose": "DSPE-PEG-mannose",
+    "DSPE-PEG-NH_2": "DSPE-PEG-NH2",
+    "RGD-PEG-DSPE": "DSPE-PEG-RGD",
+    "mPEG_1000-DSPE": "DSPE-PEG1000",
+    "Folate-PEG 1000 -DSPE": "DSPE-PEG1000-folate",
+    "DSPE-PEG_1000-NH_2": "DSPE-PEG1000-NH2",
+    "1,2-distearoyl-sn-glycero-3-phosphoethanolamine-N-[methoxy(polyethylene glycol)-2000": "DSPE-PEG2000",
+    "1,2-distearoyl-sn-glycero-3-phosphoethanolamine-N-[methoxy(polyethylene glycol)-2000] (DSPE - mPEG_2000": "DSPE-PEG2000",
+    "1,2-distearoyl-sn-glycero-3-phosphoethanolamine-N-methoxyPEG2000": "DSPE-PEG2000",
+    "1,2-distearyl-sn-glycero-3-phosphoethanolamine-N-[methoxy(polyethylene glycol)-2000": "DSPE-PEG2000",
+    "DSPE - mPEG_2k": "DSPE-PEG2000",
+    "DSPE- MPEG2000": "DSPE-PEG2000",
+    "DSPE-mPEG2 kDa": "DSPE-PEG2000",
+    "DSPE-MPEG2000": "DSPE-PEG2000",
+    "DSPE-mPEG2000": "DSPE-PEG2000",
+    "DSPE-PEG(2 kDa": "DSPE-PEG2000",
+    "DSPE-PEG-2000-methoxy": "DSPE-PEG2000",
+    "DSPE-PEG2000-M": "DSPE-PEG2000",
+    "DSPE-PEG2k": "DSPE-PEG2000",
+    "DSPE-PEG_2000-OMe": "DSPE-PEG2000",
+    "DSPE-PEG_2K-OMe": "DSPE-PEG2000",
+    "mPEG-2k-DSPE": "DSPE-PEG2000",
+    "mPEG-DSPE 2000": "DSPE-PEG2000",
+    "PEG-DSPE2000": "DSPE-PEG2000",
+    "PEG2000-DSPE": "DSPE-PEG2000",
+    "DSPE-mPEG2000-biotin": "DSPE-PEG2000-biotin",
+    "DSPE-PEG (2000)-biotin": "DSPE-PEG2000-biotin",
+    "1,2-distearyl-sn-glycero-3-phosphoethanolamine-N-[carboxy(poly(ethylene glycol))-2000": "DSPE-PEG2000-COOH",
+    "COOH-PEG2000-DSPE": "DSPE-PEG2000-COOH",
+    "DSPE-PEG (2 kDa) carboxylic acid": "DSPE-PEG2000-COOH",
+    "DSPE-PEG(2000)-COOH": "DSPE-PEG2000-COOH",
+    "DSPE-PEG2K-COOH": "DSPE-PEG2000-COOH",
+    "cRGD-DSPE-mPEG2000": "DSPE-PEG2000-cRGD",
+    "cRGD-DSPE-PEG2000": "DSPE-PEG2000-cRGD",
+    "DSPE-PEG2000-c(RGDfK": "DSPE-PEG2000-cRGD",
+    "DSPE-PEG2K-cRGD": "DSPE-PEG2000-cRGD",
+    "DSPE-PEG2K-DBCO": "DSPE-PEG2000-DBCO",
+    "DSPE-PEG_2000-DBCO": "DSPE-PEG2000-DBCO",
+    "DSPE-PEG2000-FA": "DSPE-PEG2000-folate",
+    "DSPE-PEG2000-Fol": "DSPE-PEG2000-folate",
+    "DSPE-PEG2000-Folate": "DSPE-PEG2000-folate",
+    "DSPE-PEG2K-Fol": "DSPE-PEG2000-folate",
+    "FA-DSPE-PEG2000": "DSPE-PEG2000-folate",
+    "DSPE PEG_2000-iRGD peptide": "DSPE-PEG2000-iRGD",
+    "DSPE-mPEG2000-iRGD": "DSPE-PEG2000-iRGD",
+    "DSPE-PEG_2000-iRGD": "DSPE-PEG2000-iRGD",
+    "iRGD-DSPE-mPEG2000": "DSPE-PEG2000-iRGD",
+    "iRGD-DSPE-PEG-2000": "DSPE-PEG2000-iRGD",
+    "1,2-distearoyl-sn-glycero-3-phosphoethanolamine-N-[maleimide(polyethylene glycol)-2000": "DSPE-PEG2000-maleimide",
+    "DSPE - PEG_2k-maleimide": "DSPE-PEG2000-maleimide",
+    "DSPE-mPEG2000-Maleimide": "DSPE-PEG2000-maleimide",
+    "DSPE-PEG 2K Mal": "DSPE-PEG2000-maleimide",
+    "DSPE-PEG_2000-Mal": "DSPE-PEG2000-maleimide",
+    "DSPE-PEG_2000-maleimide": "DSPE-PEG2000-maleimide",
+    "Mai-PEG_2000-DSPE": "DSPE-PEG2000-maleimide",
+    "Mal-mPEG_2000-DSPE": "DSPE-PEG2000-maleimide",
+    "MAL-PEG_2000-DSPE": "DSPE-PEG2000-maleimide",
+    "DSPE-PEG2000-Man": "DSPE-PEG2000-mannose",
+    "DSPE-PEG_2000-mannose": "DSPE-PEG2000-mannose",
+    "1,2-distearoyl-sn-glycero-3-phosphoethanolamine-N-(amino(polyethylene glycol)-2000": "DSPE-PEG2000-NH2",
+    "DSPE-mPEG2000-NH_2": "DSPE-PEG2000-NH2",
+    "DSPE-PEG2000-amine": "DSPE-PEG2000-NH2",
+    "DSPE-PEG2K-NH_2": "DSPE-PEG2000-NH2",
+    "DSPE-PEG_2000-NH_2": "DSPE-PEG2000-NH2",
+    "DSPE-PEG_2000-NHS": "DSPE-PEG2000-NHS",
+    "NHS - PEG_2000 -DSPE": "DSPE-PEG2000-NHS",
+    "DSPE-mPEG_3400": "DSPE-PEG3400",
+    "DSPE-PEG(3400": "DSPE-PEG3400",
+    "DSPE-PEG 3400^- Mal": "DSPE-PEG3400-maleimide",
+    "DSPE-PEG_3400-maleimide": "DSPE-PEG3400-maleimide",
+    "Mal-PEG3400-DSPE": "DSPE-PEG3400-maleimide",
+    "DSPE-PEG_3400-NHS": "DSPE-PEG3400-NHS",
+    "RGD-PEG3400-DSPE": "DSPE-PEG3400-RGD",
+    "DSPE - mPEG_5k": "DSPE-PEG5000",
+    "DSPE - PEG_5k": "DSPE-PEG5000",
+    "DSPE-mPEG 5 k-CRGD": "DSPE-PEG5000-cRGD",
+    "Egg lecithin": "egg lecithin",
+    "egg yolk lecithin": "egg lecithin",
+    "yolk lecithin": "egg lecithin",
+    "E-SM": "egg sphingomyelin",
+    "Egg sphingomyelin": "egg sphingomyelin",
+    "Egg PC": "EPC",
+    "egg phosphatidylcholine": "EPC",
+    "EYPC": "EPC",
+    "phosphatidylcholine (EPC": "EPC",
+    "egg phosphatidylglycerol": "EPG",
+    "Egg phosphatidylglycerol (EPG": "EPG",
+    "Gd.DOTA. DSA": "Gd.DOTA.DSA",
+    "Glycerin monostearate": "glyceryl monostearate",
+    "glycerol monosterate": "glyceryl monostearate",
+    "glyceryl monosterate": "glyceryl monostearate",
+    "fully hydrogenated soy phosphatidylcholine": "HSPC",
+    "Hydrogenated soybean phosphatidylcholine (HSPC": "HSPC",
+    "Lecithin": "lecithin",
+    "Lecithin (PC": "lecithin",
+    "Egg yolk lecithin E80": "Lipoid E80",
+    "egg yolk phospholipids E80": "Lipoid E80",
+    "lipoid S100": "Lipoid S100",
+    "S100 phospholipid": "Lipoid S100",
+    "S100PC": "Lipoid S100",
+    "Soy lecithin S100": "Lipoid S100",
+    "LysoPhosphatidylCholine": "lyso-PC",
+    "Lyso-PE": "lyso-PE",
+    "migloyl": "Miglyol 812",
+    "Mygliol 812": "Miglyol 812",
+    "1-Palmitoyl-2-hydroxy sn-glycero-3-phosphocholine": "MPPC",
+    "1-stearoyl-2-hydroxy-sn-glycero-3-phosphatidylcholine (MSPC": "MSPC",
+    "1-stearoyl-2-hydroxy-sn-glycero-3-phosphocholine (MSPC": "MSPC",
+    "Oleic acid": "oleic acid",
+    "oleic acids": "oleic acid",
+    "L- α -phosphatidylethanolamine": "PE",
+    "phosphatidylethanolamine": "PE",
+    "phosphatidylethanolamines": "PE",
+    "phosphatidylglycerol": "PG",
+    "phosphatidylglycerols": "PG",
+    "L- α -phosphatidylcholine": "phosphatidylcholine",
+    "Phosphatidylcholine": "phosphatidylcholine",
+    "Phospholipid 90H": "Phospholipon 90H",
+    "PL90H": "Phospholipon 90H",
+    "precirol": "Precirol",
+    "Precirol ATO 5": "Precirol",
+    "sphingomyelins": "SM",
+    "SM102": "SM-102",
+    "NaOL": "sodium oleate",
+    "1-stearoyl-2-oleoyl-sn-glycero-3-phosphocholine": "SOPC",
+    "injectable soybean lecithin": "soy lecithin",
+    "Soja bean lecithin": "soy lecithin",
+    "Soja lecithin": "soy lecithin",
+    "Soy lecithin": "soy lecithin",
+    "soya lecithin": "soy lecithin",
+    "Soyabean lecithin": "soy lecithin",
+    "Soybean lecithin": "soy lecithin",
+    "soybean lecithin (LC": "soy lecithin",
+    "Soy phospholipids": "soybean phospholipids",
+    "soybean phospholipid": "soybean phospholipids",
+    "span 20": "Span 20",
+    "Span® 40": "Span 40",
+    "Sorbitane monostearate": "Span 60",
+    "Span 60": "Span 60",
+    "Sorbitan Monooleate": "Span 80",
+    "Natural soybean phosphatidylcholine": "SPC",
+    "Soja phosphatidylcholine": "SPC",
+    "Soy phosphatidylcholine": "SPC",
+    "Soy phosphatidylcholine (SPC": "SPC",
+    "Soy-PC": "SPC",
+    "Soyabean phosphatidylcholine": "SPC",
+    "SoyaPC": "SPC",
+    "Soybean phosphatidylcholine": "SPC",
+    "Stearic acid": "stearic acid",
+    "Stearic acid (SA": "stearic acid",
+    "Octadecylamine": "stearylamine",
+    "Stearylamine": "stearylamine",
+    "D- α Tocopheryl polyethylene glycol 1000 succinate (TPGS": "TPGS",
+    "d-alpha tocopheryl polyethylene glycol 1000 succinate": "TPGS",
+    "Tween® 40": "Tween 40",
+    "Polyoxyethylene sorbitan monooleate": "Tween 80",
+    "polysorbate 80": "Tween 80",
+    "tween 80": "Tween 80",
+    "Vitamin E": "vitamin E",
+})
+# every lipid keyword without its own entry keeps its own spelling: dppc / Dppc -> DPPC
+_seen = {k.lower() for k in NORMALIZATION_MAP}
+for _k in LIPID_KEYWORDS:
+    if _k.lower() not in _seen:
+        NORMALIZATION_MAP[_k] = _k
+        _seen.add(_k.lower())
 
 PHOSPHATIDYLCHOLINES = {"SPC","DPPC", "DSPC", "DOPC", "DOPE", "HSPC", "DPPE", "DMPC", "POPC", "POPE"}
 
@@ -842,6 +1560,25 @@ STIMULUS_MAP = {
 }
 
 FUNC_GROUPS = r"(?:-(?:COOH|NH2|maleimide|mal|biotin|folate|FA|OMe|SH|N3|azide|NHS))?"
+
+# A ratio run: not preceded by a letter or digit (so "C18:1" acyl chains and
+# "mPEG2000: 1,2-distearoyl" are not ratios) and not followed by another digit.
+_RATIO_RUN = re.compile(r"(?<![A-Za-z0-9.])\d+(?:\.\d+)?(?:\s*[:/]\s*\d+(?:\.\d+)?)+(?!\.?\d)")
+
+# A number:number run near these words is not a lipid ratio: it is a solvent mixture,
+# a mobile phase, a charge ratio or a buffer.
+_RATIO_CONTEXT_BAD = re.compile(
+    r"chloroform|methanol|acetonitrile|dichloromethane|ethyl acetate|hexane|"
+    r"\bv\s*/\s*v\b|\bv/v\b|volume ratio|mobile phase|flow rate|gradient|"
+    r"\bN\s*/\s*P\b|\bN:P\b|nitrogen[- ]to[- ]phosphate|charge ratio|"
+    r"formic acid|trifluoroacetic|buffer|\bpH\b|dilut|centrifug|\brpm\b",
+    re.IGNORECASE)
+
+# These words say the run IS the lipid ratio.
+_RATIO_CONTEXT_GOOD = re.compile(
+    r"molar ratio|mole ratio|mol ratio|mass ratio|weight ratio|\bw\s*/\s*w\b|\bw/w\b|"
+    r"\bmol\s*%|molar percentage|at a ratio of|in a ratio of|ratio of",
+    re.IGNORECASE)
 pattern = r"\b(" + "|".join(map(re.escape, LIPID_KEYWORDS)) + r")" + FUNC_GROUPS + r"\b"
 
 
@@ -1587,17 +2324,209 @@ particl(?:e|es)\s+size
 )
 """
 
-FORMULATION_CODE_PATTERN = re.compile(
-    r"\b("
-    r"[A-Za-z0-9]{2,6}\s*[-*@]\s*[A-Za-z0-9]{1,8}(?:\s*[-*]\s*[A-Za-z0-9]{1,4})?"
-    r"|[A-Z][a-z]{1,4}\s*[-_]?\s*\d{1,3}"
-    r")\b"
-)
+# ---------------------------------------------------------------------------------
+# SAMPLE CODES
+#
+# The old FORMULATION_CODE_PATTERN had no "/" in it, so PC/CNC, DTX/cRGD-PLPs and
+# FA/PBAE/Hol-NPs could not match at all, and its two alternatives matched
+# "thin-film", "pH-sensitive", "24-well" and "MDA-MB" against a nine-item stoplist.
+#
+# Candidates are now scored rather than accepted, on signals specific to a sample
+# code: a carrier morpheme in the token, a definition in the paper's own brackets, a
+# place in a treatment-group list, and repetition. Hard negatives (lipids, cell lines,
+# genes, assays, units, suppliers, figure references) are removed; "looks like an
+# acronym" is only a penalty, because excluding it costs Doxil, DMAA, VEBIL and LCDs.
+# Measured on ten checked papers: 89% recall, about 25 candidates a paper. Precision
+# is left to the per-paper LLM call (PromptCreationFormulationList).
+# ---------------------------------------------------------------------------------
 
-# common false-positive tokens to discard outright (units, methods, etc.)
-FORMULATION_CODE_STOPLIST = {
-    "DLS", "PDI", "REV", "TEM", "SEM", "EE", "PBS", "NaCl", "DMSO",
-}
+# ---------------------------------------------------------------- the token shape
+# A code is a run of alphanumeric chunks joined by - _ @ / . or +, or a single
+# capitalised chunk. Slashes and "@" are the two joins the old pattern lacked.
+_CHUNK = r"[A-Za-z0-9α-ω]{1,14}"
+_TOKEN = re.compile(rf"(?<![A-Za-z0-9/@-]){_CHUNK}(?:\s?[-_@/+]\s?{_CHUNK}){{0,5}}(?![A-Za-z0-9])")
+
+# A code can be two words: "DMAA LNPs", "NVF Gel", "VEBIL LNP", "blank SLNs".
+_CARRIER_WORD = (r"(?:LNPs?|NPs?|SLNs?|NLCs?|MBs?|NCs?|PLPs?|Gels?|Lip|Lipo|"
+                 r"[Ll]iposomes?|[Mm]icelles?|[Nn]anoparticles?|[Nn]anocrystals?|"
+                 r"[Vv]esicles?|[Ee]xosomes?|[Nn]iosomes?|[Hh]ydrogels?)")
+_TOKEN_2WORD = re.compile(rf"(?<![A-Za-z0-9/@-])({_CHUNK}(?:[-_@/+]{_CHUNK}){{0,3}})\s{_CARRIER_WORD}(?![A-Za-z0-9])")
+
+# ---------------------------------------------------------------- carrier morphemes
+CARRIER = re.compile(
+    r"(?:^|[-_@/+])(?:"
+    r"lip|lipo|lips|lipos|liposome|liposomes|"
+    r"np|nps|lnp|lnps|sln|slns|nlc|nlcs|mb|mbs|nc|ncs|"
+    r"ps|plp|plps|psl|pslr|lr|"
+    r"somes|some|vesicle|vesicles|micelle|micelles|gel|gels|"
+    r"nanoparticle|nanoparticles|nanocrystal|nanocrystals|"
+    r"exo|exos|exosome|emulsion|niosome|polyplex|lipoplex|dendrimer"
+    r")(?:$|[-_@/+])", re.IGNORECASE)
+CARRIER_SUFFIX = re.compile(r"(?:somes?|lipo?s?|nps?|lnps?|slns?|nlcs?|mbs?|ncs?|gels?|plps?)$",
+                            re.IGNORECASE)
+
+# ---------------------------------------------------------------- negative classes
+HYPHENATED_ENGLISH = re.compile(
+    r"^(?:thin|well|pH|dose|time|size|tumor|tumour|cell|water|freeze|room|long|short|high|low|"
+    r"co|non|anti|pre|post|re|un|semi|self|cross|dual|single|multi|sub|super|ultra|nano|micro|"
+    r"in|ex|intra|inter|trans|bio|physico|chemo|photo|thermo|hydro|lipo|amphi|mono|di|tri|tetra)"
+    r"[-_][a-z]", re.IGNORECASE)
+WORDY = re.compile(r"^[a-z]+[-_][a-z]+$")                       # all-lowercase English compound
+FIG_REF = re.compile(r"^(?:fig|figs|figure|table|tab|scheme|eq|equation|group|grp|g|day|d|week|w|"
+                     r"panel|lane|row|section|step|stage|batch|exp|run|set|no|ref|chapter|"
+                     r"supplementary|si|supp)[-_\s.]?\d{0,3}$", re.IGNORECASE)
+ROMAN_GROUP = re.compile(r"^(?:group|grp|g)[-_\s]?[ivxIVX]{1,4}$", re.IGNORECASE)
+UNIT_LIKE = re.compile(r"^\d|^[\d.]+[-_]|\d+(?:well|h|min|s|nm|mm|cm|ml|ul|mg|kg|mM|uM|nM|rpm|kda|kv|ma)$",
+                       re.IGNORECASE)
+CELL_LINE = re.compile(
+    r"^(?:4T1|MDA[-_]?MB(?:[-_]?\d{3})?|MCF[-_]?7|SK[-_]?BR[-_]?3|SKBR3|BT[-_]?\d{3}|T47D|ZR[-_]?75[-_]?1|"
+    r"EMT[-_]?6|E0771|SUM1\d{2}|HCC\d{3,4}|Hs578T|CAL[-_]?51|JIMT[-_]?1|DU4475|CT[-_]?26|HCT[-_]?116|"
+    r"HT[-_]?29|B16(?:F10)?|A549|LLC1?|Panc[-_]?1|BxPC[-_]?3|HepG2|Huh[-_]?7|U87(?:MG)?|GL261|PC[-_]?3|"
+    r"LNCaP|HeLa|SKOV[-_]?3|A2780|RAW\s?264\.7|CaSki|SiHa|K562|Jurkat|NIH[-_]?3T3|HUVEC|HEK[-_]?293|"
+    r"BALB|C57BL|BALB/c|C57BL/6|nude|SCID|NOD/SCID)$", re.IGNORECASE)
+LIPID_ISH = re.compile(
+    r"^(?:DSPC|DSPE|DOPE|DOTAP|DPPC|DMPC|DOPC|POPC|HSPC|EPC|SPC|MSPC|DPPE|DPPG|DOPG|DSPG|DMPG|POPG|"
+    r"DOPS|DPPS|DSPS|CHEMS|DMG|DLin|MC3|SM[-_]?102|ALC[-_]?0\d+|TPGS|PEG|mPEG|DSPE[-_]?PEG.*|"
+    r"PEG[-_]?DMG|PEG\d*|cholesterol|chol|lecithin|phosphatidylcholine|TWEEN|SPAN|Brij|Pluronic|"
+    r"F127|F68|PBAE|PLGA|PLA|PCL|PEI|GenVoy)(?:[-_].*)?$", re.IGNORECASE)
+ASSAY_ISH = re.compile(
+    r"^(?:MTT|CCK[-_]?8|SRB|H&E|HE|TUNEL|ELISA|PCR|qPCR|RT[-_]?PCR|WB|FACS|DLS|TEM|SEM|AFM|XRD|DSC|"
+    r"FTIR|NMR|HPLC|LC[-_]?MS|GC[-_]?MS|UV[-_]?vis|CLSM|IVIS|ICP[-_]?MS|GPC|PDI|EE|DL|LE|LC|IC50|"
+    r"MWCO|MTD|AUC|SD|SEM|ANOVA|FBS|PBS|DMSO|DMEM|RPMI|EDTA|Tris|HEPES|NaCl|KBr|BSA|FITC|DAPI|"
+    r"Annexin|Hoechst|LysoTracker|Matrigel|Transwell|X[-_]ray|CO2|N2|O2)(?:[-_].*)?$", re.IGNORECASE)
+GENE_ISH = re.compile(r"^(?:MMP[-_]?\d|NF[-_]?k?B|EGFR|HER2|VEGFR?|PI3K|AKT|mTOR|ERK|p53|Bcl[-_]?2|"
+                      r"BAX|CD\d+|PD[-_]?L?1|CTLA[-_]?4|TNF|IFN|IL[-_]?\d+|TGF|Ki[-_]?67|ABCG2|"
+                      r"BRCA\d?|ALDH|HIF[-_]?1|GAPDH|beta[-_]actin|ACTB)(?:[-_].*)?$", re.IGNORECASE)
+
+# units, ratios and measures written with a slash: w/v, mg/kg, N/P, ug/mL
+UNIT_RATIO = re.compile(
+    r"^(?:[wvnm]\s?/\s?[wvnm]|[A-Za-z]{0,3}[\u00b5\u03bcu]?[gLlm]{1,3}\s?/\s?[A-Za-z\u00b5\u03bcu]{1,4}"
+    r"|N\s?/\s?P|P\s?/\s?N|v\s?/\s?v|w\s?/\s?w|w\s?/\s?v|mol\s?%|wt\s?%)$", re.IGNORECASE)
+
+# A bare acronym with no join character and no carrier morpheme is a technique, a
+# pathway or a disease, not a sample: TNBC, TME, MFI, LDH, ATP, FCM, IDO1, DCs.
+BARE_ACRONYM = re.compile(r"^[A-Z][A-Za-z]{1,4}\d?s?$")
+
+# A capitalised English word or a supplier name picked up from the Materials section.
+CAPITALISED_WORD = re.compile(r"^[A-Z][a-z]{2,}$")
+SUPPLIER_ISH = re.compile(
+    r"^(?:Sigma|Aldrich|Sigma-Aldrich|Merck|Thermo|Fisher|Invitrogen|Gibco|Roche|Abcam|BioTek|"
+    r"Beyotime|Solarbio|Macgene|Wisent|Avanti|Lipoid|NOF|Corning|Millipore|Agilent|Shimadzu|"
+    r"Malvern|JEOL|Olympus|Nikon|Zeiss|Leica|Bruker|Waters|PerkinElmer|Mettler|Rigaku|Toledo|"
+    r"China|USA|Germany|Japan|Shanghai|Beijing|Xian|Dalian|Shenyang|Switzerland|Austria|"
+    r"After|Before|Then|Next|Finally|However|Moreover|Therefore|Briefly|Subsequently|Results|"
+    r"Methods|Materials|Discussion|Conclusion|Figure|Table|Control|Saline|Untreated|Some|All|Each)$")
+
+# ---------------------------------------------------------------- context signals
+DEFINED_AS = re.compile(r"\(\s*([A-Za-z0-9][A-Za-z0-9α-ω/@+_.\s-]{1,40}?)\s*\)")
+GROUP_LIST = re.compile(
+    r"(?:divided|randomi[sz]ed|assigned|allocated|grouped)\s+(?:at\s+random\s+)?into[^.]{0,200}"
+    r"|(?:treatment\s+)?groups?\s*(?:were|was|:|included|comprised|consisted of)[^.]{0,200}"
+    r"|mice\s+(?:were\s+)?(?:treated|injected|administered)\s+with[^.]{0,200}"
+    r"|(?:following|these|four|five|six|seven|eight|three|two)\s+groups?\s*:[^.]{0,200}", re.IGNORECASE)
+TREATED_WITH = re.compile(
+    r"(?:treated|injected|administered|incubated|dosed)\s+with\s+|"
+    r"(?:free|blank|empty|bare|unloaded)\s+|"
+    r"@|loaded|encapsulat", re.IGNORECASE)
+
+
+def _is_negative(tok: str) -> bool:
+    t = tok.strip()
+    if (HYPHENATED_ENGLISH.match(t) or WORDY.match(t) or FIG_REF.match(t) or ROMAN_GROUP.match(t)
+            or UNIT_LIKE.match(t) or CELL_LINE.match(t) or LIPID_ISH.match(t) or ASSAY_ISH.match(t)
+            or GENE_ISH.match(t) or UNIT_RATIO.match(t) or SUPPLIER_ISH.match(t)
+            or len(t) < 2 or t.isdigit()
+            or (t.islower() and not re.search(r"[-/@_]", t))):
+        return True
+    return False
+
+
+def _weak(tok: str) -> bool:
+    """Looks like a technique or a plain word: penalised, never excluded."""
+    t = tok.strip()
+    if CARRIER.search(t) or CARRIER_SUFFIX.search(t) or re.search(r"[-_@/+]", t):
+        return False
+    return bool(BARE_ACRONYM.match(t) or CAPITALISED_WORD.match(t))
+
+
+def _defined_codes(text: str) -> set:
+    """Tokens the paper itself puts in brackets: the strongest single signal."""
+    out = set()
+    for m in DEFINED_AS.finditer(text):
+        cand = m.group(1).strip().replace(" ", "")
+        if 1 < len(cand) <= 40 and not _is_negative(cand):
+            out.add(cand)
+    return out
+
+
+def _group_codes(text: str) -> set:
+    """Tokens that appear in a treatment-group enumeration."""
+    out = set()
+    for m in GROUP_LIST.finditer(text):
+        for t in _TOKEN.finditer(m.group(0)):
+            tok = t.group(0).replace(" ", "")
+            if not _is_negative(tok):
+                out.add(tok)
+    return out
+
+
+def score_candidates(text: str) -> List[Tuple[float, str, Dict]]:
+    counts = collections.Counter()
+    for m in _TOKEN.finditer(text):
+        tok = m.group(0).replace(" ", "")
+        if not _is_negative(tok):
+            counts[tok] += 1
+    # "DMAA LNPs", "NVF Gel": a code and a carrier word with a space between them
+    two_word = set()
+    _HARD = (CELL_LINE, LIPID_ISH, ASSAY_ISH, GENE_ISH, FIG_REF, UNIT_LIKE, UNIT_RATIO, SUPPLIER_ISH)
+    _FUNCTION_WORD = re.compile(
+        r"^(?:of|the|a|an|and|or|with|in|on|to|for|by|at|from|than|as|is|are|was|were|be|been|"
+        r"that|this|these|those|其|all|both|each|other|same|such|free|blank|empty|bare|"
+        r"loaded|unloaded|conventional|commercial|respective|corresponding|different|various|"
+        r"two|three|four|five|six|seven|eight|nine|ten)$", re.IGNORECASE)
+    for m in _TOKEN_2WORD.finditer(text):
+        stem = m.group(1)
+        if any(rx.match(stem) for rx in _HARD) or _FUNCTION_WORD.match(stem):
+            continue
+        tok = re.sub(r"\s+", " ", m.group(0)).strip()
+        counts[tok] += 1
+        two_word.add(tok)
+
+    defined = _defined_codes(text)
+    grouped = _group_codes(text)
+
+    scored = []
+    for tok, n in counts.items():
+        why = {}
+        s = 0.0
+        if CARRIER.search(tok) or CARRIER_SUFFIX.search(tok) or tok in two_word:
+            s += 3.0; why["carrier morpheme"] = True
+        if tok in defined:
+            s += 3.0; why["defined in brackets"] = True
+        if tok in grouped:
+            s += 2.5; why["in a treatment-group list"] = True
+        if any(c in tok for c in "@/"):
+            s += 1.5; why["joined by @ or /"] = True
+        if re.search(r"[A-Z]", tok) and re.search(r"[-_@/]", tok):
+            s += 0.5; why["capitalised compound"] = True
+        s += min(n, 12) * 0.25; why["mentions"] = n
+        if n == 1:
+            s -= 1.0
+        if _weak(tok):
+            s -= 2.0; why["bare acronym or plain word"] = True
+        scored.append((s, tok, why))
+    scored.sort(key=lambda x: (-x[0], x[1]))
+    return scored
+
+
+def harvest_formulations(text: str, threshold: float = 3.0, limit: int = 40) -> List[str]:
+    """The paper's sample codes, best first."""
+    return [tok for s, tok, _ in score_candidates(text) if s >= threshold][:limit]
+
+
+# kept so older callers keep working; the scorer above replaces them
+FORMULATION_CODE_PATTERN = _TOKEN
+FORMULATION_CODE_STOPLIST = {"DLS", "PDI", "REV", "TEM", "SEM", "EE", "PBS", "NaCl", "DMSO"}
 
 
 DEFAULT_SUFFIXES = ("ly", "ally", "s", "es", "ed", "ion")
@@ -1613,6 +2542,205 @@ def _compile_word_rx(keyword: str, suffixes: Tuple[str, ...]) -> "re.Pattern":
         r"(?<![A-Za-z0-9])" + kw + suffix_rx + r"(?![A-Za-z0-9])",
         re.IGNORECASE,
     )
+
+
+# Sentences that report somebody else's results. The main prompt already asks the model
+# to ignore these and it does not: four of twelve checked papers had doses, therapies or
+# whole formulation rows harvested from discussion sentences about other studies.
+#
+# A bare citation marker is NOT enough to drop a sentence. Papers cite the source of
+# their own doses and protocols inside their own methods: "(10 mg/kg free DTX [27])",
+# "OD was measured at 570 nm (Kumar et al., 2018)". Dropping those loses real data.
+# So there are two tiers: phrases that report other people's findings are removed, and
+# a bare marker only marks the sentence for review.
+
+# Tier 1 - this sentence is about work that is not the authors'.
+_OTHER_WORK_STRONG = re.compile(
+    r"\b(?:has|have|had)(?:\s+also)?\s+been\s+(?:shown|reported|demonstrated|found|described|used)"
+    r"|\b(?:was|were)(?:\s+also)?\s+(?:shown|reported|demonstrated|found)\s+to\b"
+    r"|\b(?:studies|reports|works|researchers|groups|authors)\s+(?:have|has|had)\s+"
+    r"(?:shown|reported|demonstrated|revealed|found|described)"
+    r"|\b(?:previous|prior|recent|earlier|other|several|many|numerous)\s+"
+    r"(?:stud|report|work|research|group|author|investigation)"
+    r"|\bit\s+(?:has|had|was)\s+been\s+reported"
+    r"|\bit\s+was\s+evident\s+that"
+    r"|\bfrom\s+the\s+(?:available\s+)?literature"
+    r"|\bin\s+the\s+literature\b"
+    r"|\bas\s+reported(?:\s+(?:previously|elsewhere|by))?\b"
+    r"|\bhas\s+been\s+widely\b"
+    r"|\b(?:consistent|in\s+agreement|in\s+line|in\s+accordance)\s+with\s+"
+    r"(?:the\s+)?(?:previous|prior|earlier|other|reported|published|literature)"
+    r"|\bsimilar\s+to\s+(?:the\s+)?(?:previous|prior|earlier|other|reported|published)"
+    r"|\b[A-Z][a-z]+(?:\s+(?:and|&)\s+[A-Z][a-z]+)?\s+et\s+al\.?\s+"
+    r"(?:reported|showed|demonstrated|found|evaluated|developed|prepared|observed|used)",
+    re.IGNORECASE)
+
+# Tier 2 - a reference to somebody. On its own this only marks the sentence.
+_CITATION_MARKER = re.compile(
+    r"\[\s*\d+(?:\s*[,\u2013-]\s*\d+)*\s*\]"
+    r"|\b[A-Z][a-z]+(?:\s+(?:and|&)\s+[A-Z][a-z]+)?\s+et\s+al\.?"
+    r"|\(\s*[A-Z][a-z]+(?:\s+[A-Z]{1,2})?(?:\s+et\s+al\.?)?\s*,?\s*(?:19|20)\d{2}[a-z]?\s*\)")
+
+# The authors' own voice, which outranks everything above in the same sentence.
+_OWN_WORK = re.compile(
+    r"\b(?:we|our|us)\b"
+    r"|\bthis\s+(?:study|work|paper|investigation|research)\b"
+    r"|\bthe\s+present\s+(?:study|work|investigation)\b"
+    r"|\bherein\b|\bhere\s+we\b|\bin\s+this\s+(?:study|work|paper)\b",
+    re.IGNORECASE)
+
+# Known breast-cancer cell lines, so a citing sentence that reports a result in a model
+# this paper never used can be removed outright. That is how two CT26 colon-cancer
+# dosing arms from other people's papers became rows in a 4T1 breast study.
+_CELL_LINE_RX = re.compile(
+    r"\b(?:4T1|MDA-?MB-?\d{3}|MCF-?7|SKBR-?3|SK-?BR-?3|BT-?\d{3}|T47D|ZR-?75-?1|EMT-?6|E0771|"
+    r"SUM1\d{2}|HCC\d{3,4}|Hs578T|CAL-?51|JIMT-?1|DU4475|CT-?26|HCT-?116|HT-?29|B16(?:F10)?|"
+    r"A549|LLC1?|Panc-?1|BxPC-?3|HepG2|Huh-?7|U87(?:MG)?|GL261|PC-?3|LNCaP|HeLa|SKOV-?3|A2780|"
+    r"RAW\s?264\.7|CaSki|SiHa|K562|Jurkat)\b", re.IGNORECASE)
+
+
+# The module's SENTENCE_SPLIT_RX needs three alphanumerics before the full stop, so it
+# does not split "...147 nm. Recent studies..." or "...[31]. In Group 3...". Citation
+# filtering needs real sentences, or one citing sentence takes the whole paragraph.
+_ABBREV = (r"(?<!\bFig)(?<!\bFigs)(?<!\bet\sal)(?<!\be\.g)(?<!\bi\.e)(?<!\bvs)"
+           r"(?<!\bapprox)(?<!\bca)(?<!\bcf)(?<!\bno)(?<!\bNo)(?<!\bTab)(?<!\bEq)"
+           r"(?<!\bref)(?<!\bRef)(?<!\bDr)(?<!\bMr)(?<!\bSt)(?<!\bApprox)")
+# The boundary captures the whitespace between sentences, so a trailing citation marker
+# stays with the sentence it belongs to. Wiley and ACS put the marker after the full
+# stop ("...yield.[52] Consistent with..."), which a plain [.!?]\s+ split misses.
+_SENT_BOUNDARY = re.compile(
+    r"(?<=[A-Za-z0-9\)\]%])" + _ABBREV
+    + r"(?:[.!?]['\"\)\]]?(?:\[\s*\d+(?:\s*[,\u2013-]\s*\d+)*\s*\])?)(\s+)(?=[A-Z(\[])")
+
+
+def sentences(text: str) -> List[str]:
+    """Sentence split that copes with units, brackets and citation markers."""
+    text = re.sub(r"\s+", " ", text).strip()
+    if not text:
+        return []
+    out, start = [], 0
+    for m in _SENT_BOUNDARY.finditer(text):
+        out.append(text[start:m.start(1)].strip())
+        start = m.end(1)
+    tail = text[start:].strip()
+    if tail:
+        out.append(tail)
+    return [x for x in out if x]
+
+
+# A paragraph that describes how the particles were made. Used to ask the model for a
+# lipid composition even when the regex found none: a formulation written only in full
+# names ("egg yolk lecithin, cholesterol and DSPE-PEG2000") carries no abbreviation to
+# catch, and the LLM lipid step used to be gated on a regex hit.
+# --- the five new fields ---------------------------------------------------------
+# An ionizable or cationic lipid by name, or the phrase itself.
+IONIZABLE_LIPID_RX = re.compile(
+    r"\b(?:ionizable|ionisable|cationic)\s+lipid"
+    r"|\b(?:DLin-MC3-DMA|DLin-KC2-DMA|SM-102|ALC-0315|C12-200|OF-02|5A2-SC8|CKK-E12|"
+    r"DODAP|DODMA|DSDMA|L-319|Lipid\s?H|lipid\s?A9|306Oi10|TT3|93-O17S|9A1P9|"
+    r"DOTAP|DOTMA|DDAB|DC-cholesterol|DC-Chol)\b", re.IGNORECASE)
+
+# A PEG-lipid with a percentage attached: "1.5 mol% DMG-PEG2000", "6 % DSPE-PEG2000".
+PEG_PCT_RX = re.compile(
+    r"(?:\d+(?:\.\d+)?\s*(?:mol\s?%|wt\s?%|%\s?\(?w/w\)?|%)\s*"
+    r"(?:(?:of|total|the|combined)\s+){0,3}"
+    r"[A-Za-z0-9\-]*(?:PEG|DMG|ALC-0159)[A-Za-z0-9\-]*"
+    r"|[A-Za-z0-9\-]*(?:PEG|DMG|ALC-0159)[A-Za-z0-9\-]*\s*(?:at|of|,)?\s*"
+    r"\d+(?:\.\d+)?\s*(?:mol\s?%|wt\s?%|%))", re.IGNORECASE)
+
+# How much ligand is on the particle: mol %, molecules or peptides per particle or area.
+LIGAND_DENSITY_RX = re.compile(
+    r"\b(?:ligand|peptide|antibod(?:y|ies)|aptamer|folate|RGD|ligand)\s+densit"
+    r"|\b(?:peptides?|ligands?|antibodies|molecules)\s*(?:/|per)\s*"
+    r"(?:liposome|particle|nanoparticle|vesicle|\u00b5m|\u03bcm|nm)"
+    r"|\d+(?:\.\d+)?\s*mol\s?%\s*(?:of\s+)?(?:the\s+)?"
+    r"(?:peptide|ligand|antibod|folate|RGD|aptamer)"
+    r"|\bdegree\s+of\s+(?:conjugation|substitution|functionali[sz]ation)"
+    r"|\bgrafting\s+densit", re.IGNORECASE)
+
+# Surfactants and stabilisers by name. They are part of the formulation but are not
+# lipids, so lipid_composition misses them: the SLN paper's Brij-58 and Pluronic F-68
+# are nowhere in the dataset.
+SURFACTANT_RX = re.compile(
+    r"\b(?:Pluronic\s*F?-?\s*\d{2,3}|poloxamer\s*\d{3}|Brij\s*-?\s*\d{2,3}|"
+    r"Tween\s*-?\s*\d{2}|polysorbate\s*\d{2}|Span\s*-?\s*\d{2}|TPGS|"
+    r"vitamin\s*E\s*TPGS|sodium\s+(?:cholate|deoxycholate|taurocholate|dodecyl\s+sulfate)|"
+    r"\bSDS\b|\bCTAB\b|Cremophor(?:\s*EL)?|Solutol(?:\s*HS\s*15)?|Kolliphor\s*\w*|"
+    r"Labrasol|Transcutol|Gelucire|Capryol|Plurol|Myrj|Eumulgin|"
+    r"poly\s?\(?vinyl\s+alcohol\)?|\bPVA\b|polyvinylpyrrolidone|\bPVP\b|"
+    r"sodium\s+lauryl\s+sulfate|Triton\s*X-?\s*\d{3}|surfactant|stabili[sz]er|emulsifier)\b",
+    re.IGNORECASE)
+
+# The paragraph puts samples side by side, which is where the paper says what separates
+# them. Needed so sample_difference is only asked for where an answer can exist.
+COMPARISON_CUE_RX = re.compile(
+    r"\bcompar(?:ed|ison|ing|able)\b|\bversus\b|\bvs\.?\b"
+    r"|\bwhereas\b|\bwhile\b|\bin\s+contrast\b|\bunlike\b|\bhowever\b"
+    r"|\brespectively\b|\bboth\b|\beither\b"
+    r"|\b(?:higher|lower|greater|smaller|larger|stronger|weaker|better|worse|more|less|"
+    r"faster|slower|increased|decreased|reduced|enhanced|improved)\b(?:\s+\w+){0,3}\s+than\b"
+    r"|\b(?:modified|decorated|coated|functionali[sz]ed|conjugated|grafted|inserted|"
+    r"loaded)\s+with\b|\bwithout\b|\bblank\b|\bunmodified\b|\buntargeted\b"
+    r"|\bcorresponding\b|\bcounterpart\b", re.IGNORECASE)
+
+PREPARATION_CUE_RX = re.compile(
+    r"\b(?:thin[- ]film hydration|film hydration|lipid film|ethanol injection|"
+    r"solvent injection|solvent evaporation|rotary evapor|thin layer|"
+    r"microfluidic|ethanol dilution|reverse[- ]phase evaporation|"
+    r"freeze[- ]thaw|extrusion|extruded|sonicat|probe[- ]sonic|hydrated with|"
+    r"dissolved in (?:chloroform|methanol|dichloromethane|ethanol|CHCl3)|"
+    r"were (?:dissolved|mixed|combined) (?:in|with|at)|"
+    r"(?:molar|mass|weight|mole) ratio|were prepared by|was prepared by|"
+    r"round[- ]bottom flask|organic phase|aqueous phase)\b", re.IGNORECASE)
+
+
+def _norm_model(name: str) -> str:
+    return re.sub(r"[^a-z0-9]", "", name.lower())
+
+
+def split_other_work(
+    text: str,
+    own_models: Optional[List[str]] = None,
+) -> Tuple[str, List[str], List[str]]:
+    """Split a paragraph by whose experiment each sentence describes.
+
+    Returns (text to extract from, sentences removed, sentences kept but doubtful).
+
+    A sentence is removed when it reports another group's findings, or when it carries
+    a reference and names a tumour model this paper does not use.  A sentence that only
+    carries a reference is kept and listed as doubtful, because methods sections cite
+    the source of their own doses and protocols.
+    """
+    own = {_norm_model(m) for m in (own_models or [])}
+    kept, dropped, doubtful = [], [], []
+
+    for sentence in sentences(text):
+        if _OWN_WORK.search(sentence):
+            kept.append(sentence)
+            continue
+
+        if _OTHER_WORK_STRONG.search(sentence):
+            dropped.append(sentence)
+            continue
+
+        if _CITATION_MARKER.search(sentence):
+            foreign = [m.group(0) for m in _CELL_LINE_RX.finditer(sentence)
+                       if own and _norm_model(m.group(0)) not in own]
+            if foreign:
+                dropped.append(sentence)
+            else:
+                kept.append(sentence)
+                doubtful.append(sentence)
+            continue
+
+        kept.append(sentence)
+
+    return " ".join(kept), dropped, doubtful
+
+
+def mask_other_work(text: str, own_models: Optional[List[str]] = None) -> str:
+    """The paragraph with other people's results removed."""
+    return split_other_work(text, own_models)[0]
 
 
 def _mask_readouts(text: str) -> str:
@@ -1858,10 +2986,17 @@ class NanoparticleExtractor(BaseModel):
         return None
 
     def _extract_subtype(self, text: str) -> Optional[str]:
+        # The most specific carrier wins, so SUBTYPE_MAP is walked longest-keyword
+        # first: a paper that says both "lipid nanoparticle" and "liposome" is an LNP.
+        low = text.lower()
+        best, best_len = None, -1
         for subtype, rules in SUBTYPE_MAP.items():
-            if _abr_first_keyword_match(text, rules["keywords"], rules["abbr"]):
-                return subtype
-            return None
+            hit = max((len(k) for k in rules["keywords"] if k.lower() in low), default=-1)
+            if hit < 0 and _match_abbreviation(text, rules["abbr"]):
+                hit = 0                      # an abbreviation is a weak match
+            if hit > best_len:
+                best, best_len = subtype, hit
+        return best
 
     def _extract_lamellarity(self, text: str) -> Optional[str]:
         if _abr_first_keyword_match(text, MULTILAMELLAR_KEYWORDS, MULTILAMELLAR_ABBR):
@@ -1917,6 +3052,33 @@ class NanoparticleExtractor(BaseModel):
         result = _map_keywords(text, STIMULUS_MAP)
         return result if result else None
 
+    # The five fields the formulation name cannot give: they live only in the paper's
+    # text, so the prompt has to ask for them. Each detector only raises a flag; the
+    # value itself comes from the LLM, as with size, zeta and the rest.
+    def _extract_ionizable_lipid(self, text: str) -> Optional[bool]:
+        return bool(IONIZABLE_LIPID_RX.search(text)) or None
+
+    def _extract_peg_lipid_pct(self, text: str) -> Optional[bool]:
+        return bool(PEG_PCT_RX.search(text)) or None
+
+    def _extract_ligand_density(self, text: str) -> Optional[bool]:
+        return bool(LIGAND_DENSITY_RX.search(text)) or None
+
+    def _extract_surfactant(self, text: str) -> Optional[bool]:
+        return bool(SURFACTANT_RX.search(text)) or None
+
+    def _extract_sample_difference(self, text: str) -> Optional[bool]:
+        """True when the paragraph sets named samples against each other."""
+        if not COMPARISON_CUE_RX.search(text):
+            return None
+        # count code-shaped tokens rather than thresholded candidates: the score
+        # penalises a token mentioned once, and in a single comparison sentence every
+        # code is mentioned once.
+        codes = {tok for _, tok, why in score_candidates(text)
+                 if why.get("carrier morpheme") or why.get("joined by @ or /")
+                 or why.get("capitalised compound") or why.get("defined in brackets")}
+        return True if len(codes) >= 2 else None
+
     def _extract_bioconjugation(self, text: str) -> Optional[bool]:
         if _first_keyword_match(text, COVALENT_KEYWORDS):
             return True
@@ -1971,42 +3133,74 @@ class NanoparticleExtractor(BaseModel):
         return normalized if normalized else None
     
 
+    def _lipid_ratio_construct(self, text: str) -> Optional[Dict]:
+        """A ratio whose components are named in the same phrase as the numbers.
+
+        Returns {"names": [...], "ratios": [...]} with the two in one order, or
+        None.  Only the names immediately before the numbers are used, so a number
+        belonging to a drug or a solvent cannot shift the lipids along.
+        """
+        lip_rx = re.compile(r"\b(" + "|".join(map(re.escape, LIPID_KEYWORDS)) + r")"
+                            + FUNC_GROUPS + r"\b", re.IGNORECASE)
+        NORM_LOWER = {k.lower(): v for k, v in NORMALIZATION_MAP.items()}
+
+        for m in _RATIO_RUN.finditer(text):
+            if text[:m.start()].rstrip().endswith((":", "/")):
+                continue
+            values = [float(n) for n in re.split(r"\s*[:/]\s*", m.group())]
+            if len(values) < 2 or any(v == 0 for v in values):
+                continue
+            window = text[max(0, m.start() - 90):m.end() + 90]
+            if not _RATIO_CONTEXT_GOOD.search(window) and _RATIO_CONTEXT_BAD.search(window):
+                continue
+
+            # the run of component names that ends just before the numbers
+            before = text[max(0, m.start() - 260):m.start()]
+            names, pos = [], []
+            for lm in lip_rx.finditer(before):
+                names.append(lm.group(0)); pos.append(lm.start())
+            if not names:
+                continue
+            # keep only the names in the tail of the window, i.e. the list that the
+            # numbers belong to: walk back while the gap between names stays small
+            keep = [len(names) - 1]
+            for i in range(len(names) - 2, -1, -1):
+                if pos[i + 1] - pos[i] <= 60:
+                    keep.append(i)
+                else:
+                    break
+            keep.reverse()
+            picked = [names[i] for i in keep]
+            picked = [NORM_LOWER.get(x.lower(), x) for x in picked]
+            seen, uniq = set(), []
+            for x in picked:
+                if x not in seen:
+                    seen.add(x); uniq.append(x)
+            if len(uniq) != len(values):
+                continue                      # counts disagree: refuse, do not guess
+            total = sum(values)
+            if total == 0:
+                continue
+            return {"names": uniq, "ratios": [(v / total) * 100 for v in values]}
+        return None
+
     def _extract_lipid_ratio(self, text: str) -> Optional[Dict]:
-        match = re.search(
-            r'\b\d+(?:\.\d+)?(?:\s*[:/]\s*\d+(?:\.\d+)?)+\b',
-            text
-        )
+        """The ratio that belongs to the lipid names, in the names' own order.
 
-        if not match:
-            return None
+        A paragraph usually holds several number:number runs - a solvent mixture, a
+        mobile phase, an N/P ratio, an acyl chain - so a run counts only when the
+        components it belongs to are named in the same phrase and their count
+        matches.  Anything else is refused rather than reported.
+        """
+        text = re.sub(r"[\u2010\u2011\u2012\u2013\u2014\u2212]", "-", text)
+        got = self._lipid_ratio_construct(text)
+        return {"ratios": got["ratios"]} if got else None
 
-        ratio_text = match.group()
+    def extract_lipid_ratio_named(self, text: str) -> Optional[Dict]:
+        """Public: the ratio together with the names it was aligned to."""
+        text = re.sub(r"[\u2010\u2011\u2012\u2013\u2014\u2212]", "-", text)
+        return self._lipid_ratio_construct(text)
 
-        values = [float(n) for n in re.split(r'\s*[:/]\s*', ratio_text)]
-
-        composition = self._extract_lipid_composition(text)
-
-        if not composition:
-            return None
-
-        if len(values) < len(composition):
-            return None
-
-        if len(values) > len(composition):
-            print("[WARNING]: more ratio values than lipid components. "
-                "Check the LIPID_KEYWORDS and NORMALIZATION_MAP for consistency.")
-
-        total = sum(values)
-
-        if total == 0:
-            return None
-
-        percentages = [(v / total) * 100 for v in values]
-
-        return {
-            "ratios": percentages
-        }
-    
     def _extract_lipid_ratio_units(self, text: str) -> Optional[bool]:
         if self._extract_lipid_ratio(text) == None or len(self._extract_lipid_ratio(text)["ratios"]) != len(self._extract_lipid_composition(text)):
             return False
@@ -2335,13 +3529,19 @@ class NanoparticleExtractor(BaseModel):
     def extract_cargos(self, text: str) -> list:
         found = []
         for pat, name in COMPILED_MAP:
-            m = pat.search(text)
-            if not m or name in found:
+            if name in found:
                 continue
-            token = m.group(0)
-            if token.lower() in CASE_SENSITIVE_ALIASES and not token.isupper():
-                continue
-            found.append(name)
+            for m in pat.finditer(text):
+                token = m.group(0)
+                if token.lower() in CASE_SENSITIVE_ALIASES and not token.isupper():
+                    continue
+                if name in ASSAY_CARGOS and not _is_loaded(text, m.start(), m.end()):
+                    continue
+                found.append(name)
+                break
+        for pat, name in EXACT_CASE_ALIASES:
+            if name not in found and pat.search(text):
+                found.append(name)
         return found
     
     def cargo_category(self, name: str) -> Optional[str]:
@@ -2364,29 +3564,21 @@ class NanoparticleExtractor(BaseModel):
 
         return None
     
-    def harvest_formulation_candidates(self, text: str) -> list[str]:
-        """Cheap, high-recall scan for possible formulation codes/abbreviations."""
-        found = FORMULATION_CODE_PATTERN.findall(text)
+    def harvest_formulation_candidates(self, text: str, threshold: float = 3.0) -> list[str]:
+        """Possible sample codes, best first. See the SAMPLE CODES block above."""
+        return harvest_formulations(text, threshold=threshold)
 
-        candidates = []
-        seen = set()
+    def formulation_candidate_scores(self, text: str):
+        """The same candidates with their score and the reasons, for debugging."""
+        return score_candidates(text)
 
-        for tok in found:
-            # Remove spaces inside the formulation code
-            cleaned_tok = tok.replace(" ", "")
-
-            key = cleaned_tok.upper()
-
-            if key in FORMULATION_CODE_STOPLIST:
-                continue
-
-            if key in seen:
-                continue
-
-            seen.add(key)
-            candidates.append(cleaned_tok)
-
-        return candidates
+    def formulation_context(self, text: str) -> dict:
+        """What the per-paper sample-code prompt needs beside the candidate list."""
+        return {
+            "candidates": harvest_formulations(text),
+            "defined": sorted(_defined_codes(text)),
+            "group_sentences": [m.group(0).strip()[:220] for m in GROUP_LIST.finditer(text)][:6],
+        }
 
 
     def extract(self, text: str) -> NanoparticleData:
@@ -2421,6 +3613,11 @@ class NanoparticleExtractor(BaseModel):
             lipid_composition_ratio = self._extract_lipid_ratio(text),
             stimulus_responsive     = self._extract_stimulus_responsive(text),
             bioconjugation_nature   = self._extract_bioconjugation(text),
+            ionizable_lipid         = self._extract_ionizable_lipid(text),
+            peg_lipid_pct           = self._extract_peg_lipid_pct(text),
+            ligand_density          = self._extract_ligand_density(text),
+            surfactant              = self._extract_surfactant(text),
+            sample_difference       = self._extract_sample_difference(text),
             peg_coat                = self._extract_peg_coat(text),
             targeting_type          = self._extract_targeting_type(text),
 

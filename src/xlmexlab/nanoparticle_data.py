@@ -1,3 +1,4 @@
+
 from typing import Any, Dict, List, Optional, Tuple
 from pydantic import BaseModel
 
@@ -62,6 +63,21 @@ class NanoparticleData(BaseModel):
 
     # [keyword] None / covalent
     bioconjugation_nature: Optional[bool] = None
+
+    # [regex] which ionizable / cationic lipid the carrier is built on
+    ionizable_lipid: Optional[bool] = None
+
+    # [regex] the PEG-lipid's share of the formulation (mol % or wt %)
+    peg_lipid_pct: Optional[bool] = None
+
+    # [regex] how much targeting ligand sits on the particle
+    ligand_density: Optional[bool] = None
+
+    # [regex] surfactants and stabilisers: part of the formulation, not lipids
+    surfactant: Optional[bool] = None
+
+    # [regex] the paragraph compares named samples, so it says what separates them
+    sample_difference: Optional[bool] = None
 
     # [keyword] PEGylated / non-PEGylated  (from "PEGylated","DSPE-PEG","PEG-modified")
     peg_coat: Optional[str] = None
@@ -167,4 +183,3 @@ class NanoparticleData(BaseModel):
     tumor_reduction: Optional[bool] = None
 
     tumor_size_or_volume: Optional[bool] = None
-

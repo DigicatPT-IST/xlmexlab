@@ -10,7 +10,8 @@ import torch
 import traceback
 
 from xlmexlab.extractor_nanoparticles import NanoparticlesExtractorParagraph
-from xlmexlab.nanoparticle_paragraph import NanoparticleExtractor
+from xlmexlab.nanoparticle_paragraph import (NanoparticleExtractor, split_other_work,
+                                             sentences, _CELL_LINE_RX, PREPARATION_CUE_RX)
 from xlmexlab.prompt import TEMPLATE_REGISTRY
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
@@ -152,7 +153,30 @@ def mark_background(blocks, intro_removed):
         and not OWN_RX.search(blocks[i].get("content", ""))
     }
 
-def process_blocks(blocks, background_ids, regex_extractor, llm_extractor, min_text_length, skip_llm):
+def paper_cell_lines(blocks, min_hits: int = 2) -> list:
+    """The tumour models this paper actually works with.
+
+    A citing sentence that reports a result in a model the paper never uses is another
+    group's experiment: that is how two CT26 colon-cancer dosing arms from references
+    9 and 61 became rows in a 4T1 breast study.  A model is counted as the paper's own
+    when it appears at least `min_hits` times, so a single mention in the discussion
+    does not qualify.
+    """
+    counts = {}
+    for b in blocks:
+        text = b.get("content")
+        if not isinstance(text, str):
+            continue
+        for m in _CELL_LINE_RX.finditer(text):
+            key = m.group(0)
+            counts[key] = counts.get(key, 0) + 1
+    own = [k for k, n in counts.items() if n >= min_hits]
+    print(f"  Paper's own tumour models: {own or 'none identified'}")
+    return own
+
+
+def process_blocks(blocks, background_ids, regex_extractor, llm_extractor, min_text_length,
+                   skip_llm, own_models=None):
     results = []
     errors = 0
     paragraph_index = 0
@@ -195,10 +219,31 @@ def process_blocks(blocks, background_ids, regex_extractor, llm_extractor, min_t
         print(f"[BLOCK {block_index}] PARAGRAPH #{paragraph_index} | page={block.get('page')} | {len(content)} chars")
         print(f"  TEXT PREVIEW: '{content[:120]}...'")
 
+        # Sentences that report another group's results are removed before extraction.
+        # The prompt already asks the model to ignore them and it does not.
+        own_text, removed, doubtful = split_other_work(content, own_models)
+        if removed:
+            print(f"  [FILTER] removed {len(removed)} sentence(s) about other work:")
+            for sent in removed:
+                print(f"           - {sent[:110]}")
+        if doubtful:
+            print(f"  [FILTER] {len(doubtful)} sentence(s) carry a reference and are kept but flagged")
+        if not own_text.strip():
+            print(f"  [FILTER] nothing left of this paragraph, skipping extraction.")
+            results.append({
+                "type": "paragraph",
+                "page": block.get("page"),
+                "text": content,
+                "extraction": {},
+                "background": True,
+                "removed_sentences": removed,
+            })
+            continue
+
         try:
-            # Step 1: Regex extraction
+            # Step 1: Regex extraction, on the authors' own sentences only
             print(f"\n  [STEP 1] Running REGEX extractor...")
-            regex_flags = to_dict(regex_extractor.extract(content))
+            regex_flags = to_dict(regex_extractor.extract(own_text))
 
             if not llm_extractor:
                 print(f"  [STEP 2] LLM extractor not loaded, skipping.")
@@ -207,12 +252,20 @@ def process_blocks(blocks, background_ids, regex_extractor, llm_extractor, min_t
             
             else: 
                 
-                print(regex_flags.get("lipid_composition"))  
-                if regex_flags.get("lipid_composition"):
+                print(regex_flags.get("lipid_composition"))
+                # Also ask when the regex found nothing but the paragraph reads like a
+                # preparation step: "egg yolk lecithin, cholesterol and ..." carries no
+                # abbreviation for the regex to catch.
+                if not regex_flags.get("lipid_composition") and PREPARATION_CUE_RX.search(own_text):
+                    print("\n  [STEP LIPID COMPOSITION] No regex hit but this reads like a "
+                          "preparation paragraph - asking the model anyway.")
+                    regex_flags["lipid_composition"] = []
+                if regex_flags.get("lipid_composition") is not None and (
+                        regex_flags.get("lipid_composition") or PREPARATION_CUE_RX.search(own_text)):
                     print("\n  [STEP LIPID COMPOSITION] Running lipid composition confirmation...")
                     
                     try:
-                        updated_lipids = llm_extractor.confirm_lipid_composition_info(text=content, data_response=regex_flags)
+                        updated_lipids = llm_extractor.confirm_lipid_composition_info(text=own_text, data_response=regex_flags)
                         regex_flags["lipid_composition"] = updated_lipids
                         print(f"  [STEP LIPID COMPOSITION] Lipid composition returned: {updated_lipids}")
                     except Exception as e:
@@ -232,7 +285,7 @@ def process_blocks(blocks, background_ids, regex_extractor, llm_extractor, min_t
                 if (regex_flags.get("lipid_composition") and not regex_flags.get("lipid_composition_ratio")):
                     print("\n  [STEP 5b] Lipid composition found but no ratios — running ratio extractor...")
                     try:
-                        extracted_ratios = llm_extractor.extract_lipid_ratio_info(text=content, data_response=regex_flags)
+                        extracted_ratios = llm_extractor.extract_lipid_ratio_info(text=own_text, data_response=regex_flags)
                         if extracted_ratios:
                             regex_flags["lipid_composition_ratio"] = extracted_ratios
                             print(f"  [STEP 5b] Ratios extracted: {extracted_ratios}")
@@ -245,7 +298,7 @@ def process_blocks(blocks, background_ids, regex_extractor, llm_extractor, min_t
                 if regex_flags.get("lipid_composition_ratio"):
                     print("\n  [STEP LIPID COMPOSITION RATIO] Running lipid ratio units classification...")
                     try:
-                        updated_ratios = llm_extractor.extract_lipid_ratio_units_info(text=content, data_response=regex_flags)
+                        updated_ratios = llm_extractor.extract_lipid_ratio_units_info(text=own_text, data_response=regex_flags)
                         regex_flags["lipid_composition_ratio"] = updated_ratios
                     except Exception as e:
                         print(f"  [STEP LIPID COMPOSITION RATIO] !! RATIO UNITS ERROR: {type(e).__name__}: {e}")
@@ -257,7 +310,7 @@ def process_blocks(blocks, background_ids, regex_extractor, llm_extractor, min_t
                 if regex_flags.get("formulations"):
                     print("\n  [STEP FORMULATION] Running formulations detection...")
                     try:
-                        updated_formulations = llm_extractor.extract_formulation_registry(text=content, data_response=regex_flags)
+                        updated_formulations = llm_extractor.extract_formulation_registry(text=own_text, data_response=regex_flags)
                         regex_flags["formulations"] = updated_formulations
                     except Exception as e:
                         print(f"  [STEP FORMULATION] !! ERROR FORMULATIONS: {type(e).__name__}: {e}")
@@ -266,7 +319,7 @@ def process_blocks(blocks, background_ids, regex_extractor, llm_extractor, min_t
                 if regex_flags.get("formulations"):
                     print("\n  [STEP CARGOS] Running formulations detection...")
                     try:
-                        add_cargos_by_llm = llm_extractor.check_cargo(data_response=regex_flags)
+                        add_cargos_by_llm = llm_extractor.check_cargo(data_response=regex_flags, text=own_text)
                         regex_flags["cargos LLM"] = add_cargos_by_llm
                     except Exception as e:
                         print(f"  [STEP FORMULATION] !! ERROR FORMULATIONS: {type(e).__name__}: {e}")
@@ -382,6 +435,8 @@ def process_file(paragraph_json, output_file_path, regex_extractor, llm_extracto
     # indices must refer to the same list that process_blocks iterates over
     background_ids = mark_background(merged_blocks, intro_removed)
 
+    own_models = paper_cell_lines(merged_blocks)
+
     results, error_count = process_blocks(
         blocks=merged_blocks,
         background_ids=background_ids,
@@ -389,6 +444,7 @@ def process_file(paragraph_json, output_file_path, regex_extractor, llm_extracto
         llm_extractor=llm_extractor,
         min_text_length=min_text_length,
         skip_llm=skip_llm,
+        own_models=own_models,
     )
 
     output = {
@@ -396,6 +452,7 @@ def process_file(paragraph_json, output_file_path, regex_extractor, llm_extracto
             "file": os.path.abspath(paragraph_json),
             "timestamp": time.strftime("%Y-%m-%d %H:%M:%S"),
             "total_paragraphs": sum(1 for r in results if r["type"] == "paragraph"),
+            "own_tumour_models": own_models,
         },
         "results": results,
     }

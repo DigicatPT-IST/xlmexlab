@@ -58,6 +58,188 @@ PARAM_META: dict[str, dict] = {
             "instrument limits",
         ],
     },
+    # ---------------------------------------------------------------------------
+    # The fields the formulation name cannot give. Everything else about a
+    # sample can be derived from its code (targeting ligand, label, trigger, blank);
+    # these live only in the paper's text, so the prompt has to ask for them.
+    # ---------------------------------------------------------------------------
+    "ionizable_lipid": {
+        "description": (
+            "The ionizable or cationic lipid the carrier is built on. This is the lipid "
+            "that carries the charge and binds the nucleic acid, not the helper lipid, "
+            "not the sterol and not the PEG-lipid"
+        ),
+        "unit_hint": "-",
+        "specific_format": "ionizable_lipid | <lipid_name> | <role> | <sample_code>",
+        "field_rules": {
+            "<lipid_name>": (
+                "The lipid name exactly as written (e.g. DLin-MC3-DMA, SM-102, ALC-0315, "
+                "DOTAP, VEBIL). If the paper names a proprietary or in-house lipid, write it "
+                "as given."
+            ),
+            "<role>": (
+                "Exactly one of: formulation, comparator. Use 'comparator' when this lipid "
+                "belongs to a benchmark or control formulation the authors compare against "
+                "(a DLin-MC3-DMA LNP used as the control arm), and 'formulation' when it is "
+                "part of the sample the paper is about. If the text does not say, write "
+                "'formulation'."
+            ),
+            "<sample_code>": (
+                "The sample this lipid belongs to. If the paper gives one composition for "
+                "all samples, write 'all'. If no sample is named, write 'not extractable'."
+            ),
+        },
+        "exclude": [
+            "helper or structural lipids (DSPC, DOPE, DSPE, phosphatidylcholine)",
+            "cholesterol and other sterols",
+            "PEG-lipids",
+            "lipids named only in a list of purchased reagents",
+        ],
+    },
+    "peg_lipid_pct": {
+        "description": (
+            "How much PEG-lipid the formulation contains, as a percentage of the lipid "
+            "or of the whole particle"
+        ),
+        "unit_hint": "mol % or wt %",
+        "specific_format": "peg_lipid_pct | <value> | <unit> | <peg_lipid_name> | <sample_code>",
+        "field_rules": {
+            "<value>": "Numeric percentage exactly as reported.",
+            "<unit>": (
+                "Exactly as written: 'mol%', 'wt%', '% w/w', '%'. Do not convert between them."
+            ),
+            "<peg_lipid_name>": (
+                "The PEG-lipid the percentage belongs to (DMG-PEG2000, DSPE-PEG2000, "
+                "ALC-0159, DSPE-PEG2000-DBCO). When one percentage covers two PEG-lipids "
+                "together, give both names separated by ' + ' and report the figure once."
+            ),
+            "<sample_code>": "As for ionizable_lipid.",
+        },
+        "exclude": [
+            "the PEG molecular weight (2000, 5000) - that is part of the name, not a percentage",
+            "percentages of non-PEG lipids",
+            "encapsulation efficiency or drug loading percentages",
+            "release percentages",
+        ],
+    },
+    "ligand_density": {
+        "description": (
+            "How much targeting ligand sits on the particle surface: as a molar "
+            "percentage, as molecules per particle, or per unit area"
+        ),
+        "unit_hint": "mol %, molecules/particle or molecules/um2",
+        "specific_format": "ligand_density | <value> | <unit> | <ligand_name> | <sample_code>",
+        "field_rules": {
+            "<value>": "Numeric value exactly as reported.",
+            "<unit>": (
+                "Exactly as written: 'mol%', 'peptides/liposome', 'peptides/um2', "
+                "'molecules per particle', 'ug/mg lipid'. Do not convert."
+            ),
+            "<ligand_name>": (
+                "The ligand the figure belongs to (folate, cRGD, PSA, anti-DR5, a PD-L1 "
+                "antagonist peptide, transferrin, an aptamer)."
+            ),
+            "<sample_code>": (
+                "The sample this density belongs to. A paper that compares several "
+                "densities gives a different sample code for each, so report one line per "
+                "sample rather than one line per ligand."
+            ),
+        },
+        "exclude": [
+            "the amount of ligand used during synthesis, unless the text says it is what "
+            "ended up on the particle",
+            "the drug's loading or encapsulation efficiency",
+            "receptor expression levels on cells",
+            "antibody concentrations used in staining or western blots",
+        ],
+    },
+            "surfactant": {
+        "description": (
+            "A surfactant, stabiliser or emulsifier in the formulation. These are part of "
+            "what the particle is made of but are not lipids, so the lipid composition "
+            "misses them entirely"
+        ),
+        "unit_hint": "% or mg, as reported",
+        "specific_format": "surfactant | <name> | <amount> | <unit> | <sample_code>",
+        "field_rules": {
+            "<name>": (
+                "The surfactant exactly as written: Pluronic F127, Pluronic F-68, poloxamer "
+                "188, Brij-58, Tween 80, Tween 20, Span 60, Span 80, TPGS, sodium cholate, "
+                "sodium deoxycholate, PVA, Cremophor EL, Solutol HS 15, Labrasol, "
+                "Transcutol, Kolliphor, SDS, CTAB, lecithin only when the text calls it a "
+                "surfactant rather than a lipid."
+            ),
+            "<amount>": (
+                "The amount or concentration exactly as reported. If none is given, write "
+                "'not extractable'."
+            ),
+            "<unit>": (
+                "Exactly as written: '%', '% w/v', '% w/w', 'mg', 'mg/mL'. If no amount is "
+                "given, write 'not extractable'."
+            ),
+            "<sample_code>": (
+                "The sample this surfactant belongs to. Write 'all' when one formulation "
+                "covers every sample."
+            ),
+        },
+        "exclude": [
+            "surfactants used only to wash, lyse, stain or run an assay "
+            "(Triton X-100 in a lysis buffer, Tween in a wash buffer, SDS in a gel)",
+            "surfactants in a release medium or a dissolution medium",
+            "phospholipids, cholesterol and PEG-lipids, which belong to lipid_composition",
+        ],
+    },
+    "sample_difference": {
+        "description": (
+            "What makes one sample different from the others in the same paper. The samples "
+            "usually differ in exactly one feature, and that feature is the point of the "
+            "experiment, but the dataset only records the names, so the comparison is lost"
+        ),
+        "unit_hint": "-",
+        "specific_format": (
+            "sample_difference | <sample_code> | <compared_with> | <feature> | <detail>"
+        ),
+        "field_rules": {
+            "<sample_code>": "The sample being described, exactly as the paper writes it.",
+            "<compared_with>": (
+                "The sample it differs from, exactly as the paper writes it. This is normally "
+                "the plainest version: the untargeted carrier, the unmodified liposome, the "
+                "blank. If the paper compares it with more than one, give the simplest one. "
+                "If there is only one sample in the paper, write 'none'."
+            ),
+            "<feature>": (
+                "Exactly one of: targeting_ligand, ligand_density, surfactant, peg, "
+                "ionizable_lipid, lipid_composition, lipid_ratio, coating, trigger, cargo, "
+                "cargo_amount, preparation_method, size, label, none. "
+                "Use 'targeting_ligand' when one sample carries a ligand the other does not "
+                "(FA/PBAE/Hol-NPs against PBAE/Hol-NPs). "
+                "Use 'ligand_density' when both carry the same ligand at different amounts "
+                "(L-pPDL1-9k against L-pPDL1-53k). "
+                "Use 'coating' for a shell or corona added around a finished particle "
+                "(PC/CNC against CNC, PSA-Lip-HNK against Lip-HNK). "
+                "Use 'trigger' for pH, enzyme, redox, light or heat responsiveness present "
+                "in one and not the other. "
+                "Use 'cargo' when they carry different drugs, and 'cargo_amount' when they "
+                "carry the same drug at a different loading. "
+                "Use 'lipid_composition' when a lipid is added or swapped (LPC-Lip against "
+                "Lip). "
+                "Use 'label' for a dye-tagged copy made only for imaging. "
+                "Use 'none' when the samples are the same preparation under two names."
+            ),
+            "<detail>": (
+                "One short phrase naming the difference as the text states it: 'folate "
+                "conjugated to DSPE-PEG2000', 'protein corona from mouse serum', '10 mol% "
+                "peptide instead of 2 mol%', 'LPC inserted into the bilayer', "
+                "'beta-glucosidase-responsive'. Do not explain, do not interpret."
+            ),
+        },
+        "exclude": [
+            "differences in result rather than in composition (one worked better, one was "
+            "taken up more) - this field is about what the samples ARE, not how they behaved",
+            "comparisons with formulations from other papers",
+            "comparisons between doses or time points of the same sample",
+        ],
+    },
     "bioconjugation_nature": {
         "description": "Bioconjugation nature",
         "unit_hint": "-",
@@ -575,16 +757,36 @@ class PromptCreationFormulationRegistry(BaseModel):
 
 class PromptCreationCargoCategoryCheck(BaseModel):
 
-    def build_extraction_prompt_json(self, unmatched_cargos: list[str], known_categories: list[str]) -> dict:
+    def build_extraction_prompt_json(
+        self,
+        unmatched_cargos: list[str],
+        known_categories: list[str],
+        contexts: dict[str, str] | None = None,
+    ) -> dict:
         expertise = (
             "You are an expert pharmacology assistant classifying therapeutic "
             "compounds into drug class categories."
         )
-        initialization = (
-            "The following candidate drug/cargo names were found in the text but "
-            "are NOT present in our reference database:\n"
-            + ", ".join(unmatched_cargos)
-        )
+        # The name alone is not enough to classify: 132 of 884 names came back with two
+        # or more categories and 364 were called both a drug and not a drug, because the
+        # model only ever saw the string. The sentence the name was found in decides
+        # whether "Glutathione" is a loaded cargo or a buffer component.
+        if contexts:
+            lines = []
+            for name in unmatched_cargos:
+                sentence = (contexts.get(name) or "").strip()
+                lines.append(f"- {name}" + (f"  ||  found in: \"{sentence}\"" if sentence else ""))
+            initialization = (
+                "The following candidate drug/cargo names were found in the text but "
+                "are NOT present in our reference database. Each is given with the "
+                "sentence it was found in:\n" + "\n".join(lines)
+            )
+        else:
+            initialization = (
+                "The following candidate drug/cargo names were found in the text but "
+                "are NOT present in our reference database:\n"
+                + ", ".join(unmatched_cargos)
+            )
         objective = (
             "For each name, determine if it is a real therapeutic compound, drug, "
             "or biologically active cargo (not a lipid, buffer, or excipient). "
@@ -597,6 +799,16 @@ class PromptCreationCargoCategoryCheck(BaseModel):
             "Rules:",
             "- One line per name, in the same order given.",
             "- Do not invent a name not in the input list.",
+            "- Judge each name by the sentence it was found in, not by the name alone.",
+            "- A targeting ligand, antibody, receptor or peptide that directs the carrier "
+            "is NOT the cargo: mark it 'not_a_drug'.",
+            "- A fluorescent dye or imaging label (DiR, DiD, Cy5, FITC, ICG, coumarin-6, "
+            "luciferin) is NOT a drug: mark it 'not_a_drug'.",
+            "- A lab reagent, buffer, stain or assay enzyme counts as cargo only if the "
+            "sentence says it was loaded, encapsulated or co-delivered.",
+            "- The formulation's own name or code is not a drug: a name that is the "
+            "carrier plus the drug (for example 'DR5-DAPT' or 'Dox@Lip') is 'not_a_drug'; "
+            "only the drug part is.",
         ]
         return {
             "expertise": expertise,
@@ -648,6 +860,98 @@ class PromptCreationLipidRatio(BaseModel):
             "answer_schema": {"Format": "\n".join(schema_lines)},
             "conclusion": "Return ONLY the extraction lines. No explanations, headers, or comments.",
         }
+
+
+# -------------------------------------------------------------------------------
+# Sample codes are a paper-level fact, so they are resolved once per paper rather
+# than once per paragraph. harvest_formulation_candidates in nanoparticle_paragraph
+# is tuned for recall (89% on ten checked papers, about 25 candidates a paper);
+# this prompt does the pruning, with the paper's own definitions, its treatment-group
+# sentences and its figure-legend series in front of the model.
+# -------------------------------------------------------------------------------
+class PromptCreationFormulationList(BaseModel):
+
+    def build_extraction_prompt_json(
+        self,
+        candidates: list[str],
+        definitions: dict[str, str] | None = None,
+        group_sentences: list[str] | None = None,
+        legend_series: list[str] | None = None,
+        known_drugs: list[str] | None = None,
+        known_lipids: list[str] | None = None,
+    ) -> dict:
+        expertise = (
+            "You are reading one research paper about drug-delivery nanoparticles. "
+            "Your job is to list the samples the authors actually made and tested."
+        )
+
+        blocks = ["Candidate codes found in the text, most likely first:",
+                  ", ".join(candidates)]
+        if definitions:
+            blocks.append("\nAbbreviations the paper defines itself:")
+            blocks += [f"- {abbr} = {full}" for abbr, full in definitions.items()]
+        if group_sentences:
+            blocks.append("\nSentences that list the treatment groups:")
+            blocks += [f"- {s}" for s in group_sentences[:6]]
+        if legend_series:
+            blocks.append("\nSeries names read from the figures:")
+            blocks.append(", ".join(legend_series))
+        if known_drugs:
+            blocks.append("\nDrugs already identified in this paper: " + ", ".join(known_drugs))
+        if known_lipids:
+            blocks.append("\nLipids already identified in this paper: " + ", ".join(known_lipids))
+        initialization = "\n".join(blocks)
+
+        objective = (
+            "Decide which candidates are SAMPLES: a physical preparation the authors "
+            "made, administered or measured, and that could be a row in a dataset of "
+            "nanoparticle formulations. Keep the spelling the paper uses."
+        )
+
+        schema_lines = [
+            "Format: <code> | <kind> | <carrier_or_none> | <cargo_or_none>",
+            "",
+            "<kind> is exactly one of:",
+            "  nanoparticle   - a carrier, loaded or not (Dox@CDsomes, cRGD-PLPs, LPC-Lip)",
+            "  free_drug      - the drug given without a carrier (free HNK, Ola, free DiR)",
+            "  control        - saline, PBS, untreated, sham, vehicle",
+            "  probe          - a labelled version made only for imaging (Cy5.5-, DiR-, FITC-)",
+            "  not_a_sample   - everything else",
+            "",
+            "Rules:",
+            "- One line per candidate, in the order given. Do not invent a code.",
+            "- A LIPID or an excipient is not a sample: DSPE-PEG2000, DOTAP, cholesterol,",
+            "  Pluronic F127 are ingredients. Mark them not_a_sample.",
+            "- A DRUG on its own is free_drug only if the paper gave it without a carrier;",
+            "  otherwise the drug name alone is not_a_sample.",
+            "- A CELL LINE, mouse strain, gene, protein, pathway, antibody, stain, assay,",
+            "  instrument, supplier, unit or buffer is not_a_sample.",
+            "- A FIGURE, TABLE or GROUP reference (Fig. 2, Table 1, Group III) is not_a_sample.",
+            "- A TECHNIQUE or a method name (thin-film hydration, solvent injection,",
+            "  pH-gradient diffusion) is not_a_sample, even when the paper compares them.",
+            "- A LABELLED COPY of a sample (Cy5.5-labelled X, DiR-X, FITC-X) is a probe, and",
+            "  <carrier_or_none> must name the sample it is a copy of, so the two can be",
+            "  joined later instead of becoming separate rows.",
+            "- A code with a TRIGGER attached (X + laser, X + NIR, X + irradiation) is the",
+            "  same sample as X: report X once, not the variant.",
+            "- A BLANK or EMPTY carrier is a nanoparticle with cargo 'none'.",
+            "- If two candidates are the same sample spelled differently (SLN and SLNs,",
+            "  Lip-HNK and HNK-loaded liposomes), keep the spelling the paper uses most and",
+            "  mark the other not_a_sample.",
+            "- <carrier_or_none>: the carrier part of the code, or the parent sample for a",
+            "  probe, or 'none'.",
+            "- <cargo_or_none>: the drug or nucleic acid the sample carries, or 'none'.",
+        ]
+
+        return {
+            "expertise": expertise,
+            "initialization": initialization,
+            "definitions": {},
+            "objective": objective,
+            "answer_schema": {"Format": "\n".join(schema_lines)},
+            "conclusion": "Return ONLY the lines. No explanations, headers or comments.",
+        }
+
 
 class PromptCreationIsGraphPrompt(BaseModel):
 
